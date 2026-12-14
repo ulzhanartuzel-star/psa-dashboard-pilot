@@ -3,84 +3,107 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Таргет → лиды → продажи</title>
+<title>psa — пилотный запуск ОП · таргет → лиды → продажи</title>
 <meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23EE6A2C'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='24' fill='%23fff'%3Epsa%3C/text%3E%3Crect x='40' y='45' width='12' height='3' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <script src="d3.min.js"></script>
 <style>
   :root {
-    --fg: #1f1e1b; --muted: #6b6963; --bg: #faf9f5; --panel: #ffffff; --line: #e6e3da;
-    --ok: #2f7d4f; --bad: #b4392b; --c0: #c9643f; --c-muted: #cfcabd; --grid: #eeebe3; --axis: #cfcabd; --ref: #8a867c;
-    --pop: #ffffff; --shadow: 0 4px 16px rgba(0,0,0,.08);
-    --serif: ui-serif, Georgia, "Times New Roman", serif;
-    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root { --fg: #eceae4; --muted: #a39f95; --bg: #1c1b19; --panel: #262522; --line: #3a3833; --ok: #6cc290; --bad: #ef7f6f;
-      --c0: #e08a63; --c-muted: #55524b; --grid: #33312d; --axis: #55524b; --ref: #a39f95; --pop: #2e2d29; --shadow: 0 4px 16px rgba(0,0,0,.4); }
+    --fg: #1d1a17; --muted: #7a7065; --bg: #fbf6ee; --panel: #ffffff; --line: #efe5d6;
+    --ok: #2f7d4f; --bad: #d23b22; --c0: #ee6a2c; --c1: #e0482b; --c-muted: #f1d9b0; --grid: #f3ebdf; --axis: #e2d5c2; --ref: #b3a594;
+    --pop: #ffffff; --shadow: 0 6px 24px rgba(120, 60, 10, .12);
+    --sans: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    --mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --grad: linear-gradient(100deg, #fff3d6 0%, #f9cf8a 30%, #f39545 62%, #ec5a2a 85%, #e0482b 100%);
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; }
-  .rd { max-width: 1200px; margin: 0 auto; padding: 32px 20px 48px; display: flex; flex-direction: column; gap: 28px; }
-  h1 { font-family: var(--serif); font-weight: 400; font-size: 32px; margin: 0; }
-  .lede { margin: 10px 0 0; line-height: 1.5; max-width: 60em; }
-  .meta { color: var(--muted); font-size: 13px; margin-top: 6px; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; min-width: 0; }
-  .t-label { color: var(--muted); font-size: 13px; }
-  .t-value { font-family: var(--serif); font-size: 28px; font-variant-numeric: tabular-nums; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rd { max-width: 1200px; margin: 0 auto; padding: 0 20px 48px; display: flex; flex-direction: column; gap: 28px; }
+  .hero { position: relative; margin: 20px 0 0; border-radius: 22px; padding: 28px 28px 30px; background: var(--grad); overflow: hidden; color: var(--fg); }
+  .brandbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .wordmark { font-family: var(--sans); font-weight: 800; font-size: 40px; letter-spacing: -0.02em; line-height: 1; color: #1d1a17; }
+  .wordmark u { text-decoration: none; border-bottom: 4px solid currentColor; padding-bottom: 1px; }
+  .pill { font-family: var(--mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; background: rgba(255,255,255,.75); border-radius: 999px; padding: 7px 14px; white-space: nowrap; }
+  .kicker { font-family: var(--mono); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .hero .kicker { color: rgba(29,26,23,.7); margin-top: 26px; }
+  h1 { font-family: var(--sans); font-weight: 800; font-size: 34px; letter-spacing: -0.02em; margin: 6px 0 0; }
+  .lede { margin: 12px 0 0; line-height: 1.5; max-width: 52em; font-size: 16px; }
+  .meta { font-family: var(--mono); color: rgba(29,26,23,.72); font-size: 12px; margin-top: 14px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; min-width: 0; }
+  .t-step { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; color: var(--c0); }
+  .t-label { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .t-value { font-weight: 700; font-size: 27px; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .t-sub { color: var(--muted); font-size: 12px; margin-top: 4px; min-height: 1.3em; }
   .good { color: var(--ok); } .bad { color: var(--bad); }
-  h2 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+  h2 { font-size: 17px; font-weight: 700; margin: 4px 0 4px; }
   .note { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
   .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
   .chart { position: relative; min-height: 220px; }
   .chart svg { display: block; width: 100%; }
-  .chart text { fill: var(--muted); font-size: 12px; font-family: var(--sans); }
-  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
-  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
-  .tip { position: absolute; pointer-events: none; background: var(--pop); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 8px; padding: 6px 10px; font-size: 12px; white-space: nowrap; z-index: 5; }
-  .tip b { display: block; margin-bottom: 2px; }
+  .chart text { fill: var(--muted); font-size: 11px; font-family: var(--mono); }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); margin: 6px 0 10px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .tip { position: absolute; pointer-events: none; background: var(--pop); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 10px; padding: 7px 11px; font-size: 12px; white-space: nowrap; z-index: 5; }
+  .tip b { display: block; margin-bottom: 2px; font-family: var(--mono); font-weight: 400; color: var(--c0); }
   .wrap { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
-  th, td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
   th:first-child, td:first-child { text-align: left; }
-  th { color: var(--muted); font-weight: 600; vertical-align: bottom; }
+  th { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 400; vertical-align: bottom; }
+  tbody tr:hover td { background: #fff8ec; }
   details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
   details dl { font-size: 13px; line-height: 1.5; }
-  details dt { font-weight: 600; margin-top: 8px; } details dd { margin: 0; color: var(--muted); }
+  details dt { font-weight: 700; margin-top: 8px; } details dd { margin: 0; color: var(--muted); }
   .error { color: var(--bad); }
+  .foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 16px; }
+  .foot .wordmark { font-size: 22px; }
+  .foot .wordmark u { border-bottom-width: 2px; }
+  @media (max-width: 520px) { .hero { padding: 22px 20px 24px; border-radius: 18px; } h1 { font-size: 26px; } .wordmark { font-size: 32px; } }
 </style>
 </head>
 <body>
 <div class="rd">
-  <header>
+  <header class="hero">
+    <div class="brandbar">
+      <div class="wordmark" aria-label="psa">ps<u>a</u></div>
+      <div class="pill">Пилотный запуск ОП</div>
+    </div>
+    <div class="kicker">Ежедневный отчёт · Meta таргет</div>
     <h1>Таргет → лиды → продажи</h1>
     <p class="lede" id="lede">Загружаю данные…</p>
-    <div class="meta">Период: <span id="period">—</span> · данные обновлены <span id="updated">—</span></div>
+    <div class="meta">Период: <span id="period">—</span> · обновлено <span id="updated">—</span></div>
   </header>
 
   <section class="tiles" id="tiles"></section>
 
   <section class="charts">
     <div class="card">
+      <div class="kicker">Step 001</div>
       <h2>Расход и выручка по дням</h2>
       <div class="legend"><span><i style="background:var(--c-muted)"></i>Расход на рекламу, ₸</span><span><i style="background:var(--c0)"></i>Сумма продаж, ₸</span></div>
       <div class="chart" id="chart-money"></div>
     </div>
     <div class="card">
+      <div class="kicker">Step 002</div>
       <h2>Лиды и продажи по дням</h2>
       <div class="legend"><span><i style="background:var(--c-muted)"></i>Лиды, шт</span><span><i style="background:var(--c0)"></i>Продаж, шт</span></div>
       <div class="chart" id="chart-leads"></div>
     </div>
     <div class="card">
+      <div class="kicker">Step 003</div>
       <h2>Цена лида по дням</h2>
-      <div class="legend"><span><i style="background:var(--c0)"></i>Цена лида, ₸</span><span><i style="background:var(--ref)"></i>Среднее за период</span></div>
+      <div class="legend"><span><i style="background:var(--c1)"></i>Цена лида, ₸</span><span><i style="background:var(--ref)"></i>Среднее за период</span></div>
       <div class="chart" id="chart-cpl"></div>
     </div>
   </section>
 
   <section class="card">
-    <h2>По дням</h2>
+    <div class="kicker">Step 004</div>
+      <h2>По дням</h2>
     <p class="note">Только дни, где были расход, лиды или продажи.</p>
     <div class="wrap"><table>
       <thead><tr><th>Дата</th><th>Расход, ₸</th><th>Показы</th><th>Клики</th><th>Лиды</th><th>Продаж</th><th>Сумма продаж, ₸</th><th>Цена лида, ₸</th><th>Конверсия</th><th>CAC, ₸</th><th>ДРР</th></tr></thead>
@@ -89,7 +112,8 @@
   </section>
 
   <section class="card">
-    <h2>Менеджеры отдела продаж</h2>
+    <div class="kicker">Step 005</div>
+      <h2>Менеджеры отдела продаж</h2>
     <p class="note">Сумма по листу «Продажи» за весь период. Пустые ячейки в файле считаются как ноль.</p>
     <div class="wrap"><table>
       <thead><tr><th>Менеджер</th><th>Получено лидов</th><th>Обработано</th><th>Консультации</th><th>Продаж</th><th>Сумма продаж, ₸</th><th>Поступило оплат, ₸</th><th>Конверсия</th><th>Средний чек, ₸</th></tr></thead>
@@ -108,6 +132,11 @@
       <dt>Изменение под карточками</dt><dd>Последние 7 дней с данными против 7 дней перед ними.</dd>
     </dl>
   </details>
+
+  <footer class="foot">
+    <div class="wordmark">ps<u>a</u></div>
+    <div class="kicker">Пилотный запуск отдела продаж · данные обновляются каждые 3 часа</div>
+  </footer>
 </div>
 
 <script>
@@ -162,6 +191,7 @@ function renderText(c, data) {
   const box = document.getElementById('tiles'); box.replaceChildren();
   for (const [label, k, fmt, good] of tiles) {
     const card = document.createElement('div'); card.className = 'card';
+    const st = document.createElement('div'); st.className = 't-step'; st.textContent = String(box.children.length + 1).padStart(3, '0');
     const l = document.createElement('div'); l.className = 't-label'; l.textContent = label;
     const v = document.createElement('div'); v.className = 't-value'; v.textContent = fmt(t[k]);
     const s = document.createElement('div'); s.className = 't-sub';
@@ -174,7 +204,7 @@ function renderText(c, data) {
       if (good && ch !== 0) sp.className = ((ch > 0) === (good === 'up')) ? 'good' : 'bad';
       s.append(sp, ' за 7 дней к пред. 7');
     }
-    card.append(l, v, s); box.append(card);
+    card.append(st, l, v, s); box.append(card);
   }
 }
 
@@ -200,7 +230,7 @@ function barChart(el, rows, keys, names, fmt, label) {
   const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => d3.max(keys, (k) => r[k])) || 1]).nice().range([H - 24, 8]);
   const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', label);
   const ml = axes(svg, y, W, H);
-  const x0 = d3.scaleBand().domain(rows.map((r) => r.date)).range([ml, W - 4]).paddingInner(0.25);
+  const x0 = d3.scaleBand().domain(rows.map((r) => r.date)).range([ml, W - 16]).paddingInner(0.25);
   const x1 = d3.scaleBand().domain(keys).range([0, x0.bandwidth()]).padding(0.08);
   const every = Math.ceil(rows.length / Math.max(1, Math.floor((W - ml) / 44)));
   svg.append('g').attr('transform', `translate(0,${H - 24})`).call(d3.axisBottom(x0).tickSize(0).tickPadding(8).tickFormat((d, i) => (i % every === 0 ? F.date(d) : '')))
@@ -226,8 +256,8 @@ function cplChart(el, daily, avg) {
   svg.append('g').attr('transform', `translate(0,${H - 24})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.min(rows.length, Math.floor((W - ml) / 56)))).tickSize(0).tickPadding(8).tickFormat(d3.utcFormat('%d.%m')))
     .select('.domain').style('stroke', 'var(--axis)');
   if (avg != null) svg.append('line').attr('x1', ml).attr('x2', W - 4).attr('y1', y(avg)).attr('y2', y(avg)).style('stroke', 'var(--ref)').style('stroke-dasharray', '4 3');
-  svg.append('path').datum(rows).attr('d', d3.line().x((r) => x(parse(r.date))).y((r) => y(r.cpl))).style('fill', 'none').style('stroke', 'var(--c0)').style('stroke-width', 2);
-  svg.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => x(parse(r.date))).attr('cy', (r) => y(r.cpl)).attr('r', 3).style('fill', 'var(--c0)');
+  svg.append('path').datum(rows).attr('d', d3.line().x((r) => x(parse(r.date))).y((r) => y(r.cpl))).style('fill', 'none').style('stroke', 'var(--c1)').style('stroke-width', 2.5);
+  svg.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => x(parse(r.date))).attr('cy', (r) => y(r.cpl)).attr('r', 3.5).style('fill', 'var(--c1)');
   const tip = tooltip(el);
   svg.append('rect').attr('x', ml).attr('width', W - ml).attr('height', H - 24).style('fill', 'transparent')
     .on('pointerenter pointermove', (ev) => {
