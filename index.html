@@ -32,7 +32,8 @@
   h1 { font-family: var(--sans); font-weight: 800; font-size: 34px; letter-spacing: -0.02em; margin: 6px 0 0; }
   .lede { margin: 12px 0 0; line-height: 1.5; max-width: 52em; font-size: 16px; }
   .meta { font-family: var(--mono); color: rgba(29,26,23,.72); font-size: 12px; margin-top: 14px; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  @media (max-width: 520px) { .card { padding: 14px 14px; } .t-value { font-size: 22px; } }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; min-width: 0; }
   .t-step { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; color: var(--c0); }
   .t-label { color: var(--muted); font-size: 13px; margin-top: 2px; }
