@@ -3,45 +3,87 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>psa — пилотный запуск ОП · таргет → лиды → продажи</title>
+<title>psa — ключевые цифры · пилотный запуск ОП</title>
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <script src="d3.min.js"></script>
 <style>
   :root {
-    --fg: #1d1a17; --muted: #7a7065; --bg: #fbf6ee; --panel: #ffffff; --line: #efe5d6;
-    --ok: #2f7d4f; --bad: #d23b22; --c0: #ee6a2c; --c1: #e0482b; --c-muted: #f1d9b0; --grid: #f3ebdf; --axis: #e2d5c2; --ref: #b3a594;
+    --fg: #1d1a17; --muted: #7a7065; --bg: #fbf6ee; --panel: #ffffff; --line: #efe5d6; --soft: #fff6e8;
+    --ok: #2f7d4f; --ok-bg: #e8f4ec; --bad: #d23b22; --bad-bg: #fdebe6;
+    --c0: #ee6a2c; --c1: #e0482b; --c-muted: #f1d9b0; --grid: #f3ebdf; --axis: #e2d5c2; --ref: #b3a594;
     --pop: #ffffff; --shadow: 0 6px 24px rgba(120, 60, 10, .12);
     --sans: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
     --mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     --grad: linear-gradient(100deg, #fff3d6 0%, #f9cf8a 30%, #f39545 62%, #ec5a2a 85%, #e0482b 100%);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; }
-  .rd { max-width: 1200px; margin: 0 auto; padding: 0 20px 48px; display: flex; flex-direction: column; gap: 28px; }
-  .hero { position: relative; margin: 20px 0 0; border-radius: 22px; padding: 28px 28px 30px; background: var(--grad); overflow: hidden; color: var(--fg); }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; -webkit-font-smoothing: antialiased; }
+  .rd { max-width: 1200px; margin: 0 auto; padding: 0 20px 48px; display: flex; flex-direction: column; gap: 22px; }
+
+  /* шапка */
+  .hero { margin-top: 20px; border-radius: 24px; padding: 26px 28px 28px; background: var(--grad); }
   .brandbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-  .wordmark { font-family: var(--sans); font-weight: 300; font-size: 46px; letter-spacing: 0.04em; line-height: 1; color: #1d1a17; }
-  .wordmark u { text-decoration: none; display: inline-block; border-bottom: 2px solid currentColor; padding-bottom: 4px; line-height: .9; }
+  .logo { display: block; height: 46px; width: auto; }
+  .logo-sm { height: 24px; }
   .pill { font-family: var(--mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; border: 1.5px solid rgba(29,26,23,.75); border-radius: 999px; padding: 7px 16px; white-space: nowrap; }
-  .kicker { font-family: var(--mono); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .kicker { font-family: var(--mono); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
   .hero .kicker { color: rgba(29,26,23,.7); margin-top: 26px; }
-  h1 { font-family: var(--sans); font-weight: 800; font-size: 34px; letter-spacing: -0.02em; margin: 6px 0 0; }
-  .lede { margin: 12px 0 0; line-height: 1.5; max-width: 52em; font-size: 16px; }
-  .meta { font-family: var(--mono); color: rgba(29,26,23,.72); font-size: 12px; margin-top: 14px; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
-  @media (max-width: 520px) { .card { padding: 14px 14px; } .t-value { font-size: 22px; } }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; min-width: 0; }
+  h1 { font-weight: 800; font-size: 44px; letter-spacing: -0.03em; line-height: 1.05; margin: 6px 0 0; }
+  .lede { margin: 12px 0 0; line-height: 1.55; max-width: 50em; font-size: 16px; }
+  .hero-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-top: 18px; }
+  .meta { font-family: var(--mono); color: rgba(29,26,23,.72); font-size: 12px; }
+  .seg { display: inline-flex; background: rgba(255,255,255,.55); border-radius: 999px; padding: 4px; gap: 2px; }
+  .seg button { font: inherit; font-size: 13px; font-weight: 600; border: 0; background: transparent; color: var(--fg); padding: 7px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+  .seg button[aria-pressed="true"] { background: var(--fg); color: #fff; }
+  .seg button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+
+  /* карточки */
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 18px 20px; min-width: 0; }
+  .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h2 { font-size: 18px; font-weight: 700; margin: 4px 0 2px; letter-spacing: -0.01em; }
+  .note { color: var(--muted); font-size: 13px; margin: 2px 0 12px; line-height: 1.45; }
+
+  .big { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+  .big .card { padding: 20px 22px 14px; display: flex; flex-direction: column; }
   .t-step { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; color: var(--c0); }
   .t-label { color: var(--muted); font-size: 13px; margin-top: 2px; }
-  .t-value { font-weight: 700; font-size: 27px; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .t-sub { color: var(--muted); font-size: 12px; margin-top: 4px; min-height: 1.3em; }
-  .good { color: var(--ok); } .bad { color: var(--bad); }
-  h2 { font-size: 17px; font-weight: 700; margin: 4px 0 4px; }
-  .note { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  .t-value { font-weight: 800; font-size: 34px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t-sub { font-size: 12px; margin-top: 6px; min-height: 22px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--muted); }
+  .chip { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; font-size: 12px; border-radius: 999px; padding: 2px 8px; font-variant-numeric: tabular-nums; }
+  .chip.good { color: var(--ok); background: var(--ok-bg); }
+  .chip.bad { color: var(--bad); background: var(--bad-bg); }
+  .chip.flat { color: var(--muted); background: var(--grid); }
+  .spark { margin-top: 10px; height: 40px; }
+  .spark svg { display: block; width: 100%; height: 40px; }
+
+  .small { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .small .t-value { font-size: 24px; }
+
+  .trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .kv { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; font-size: 14px; margin-top: 10px; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+  .camps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .camps span { font-family: var(--mono); font-size: 11px; background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 3px 7px; }
+
+  .funnel { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .f-row { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 10px; font-size: 13px; }
+  .f-name { color: var(--muted); }
+  .f-bar { position: relative; height: 30px; border-radius: 8px; background: var(--grid); overflow: hidden; }
+  .f-fill { position: absolute; inset: 0 auto 0 0; border-radius: 8px; }
+  .f-val { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .f-conv { font-family: var(--mono); font-size: 11px; color: var(--muted); padding-left: 102px; margin: -3px 0 -2px; }
+
+  .records { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 10px; }
+  .records li { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: center; }
+  .records .ic { width: 34px; height: 34px; border-radius: 10px; background: var(--soft); display: grid; place-items: center; font-size: 16px; }
+  .records .r-t { font-size: 12px; color: var(--muted); }
+  .records .r-v { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  /* графики */
   .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
   .chart { position: relative; min-height: 220px; }
   .chart svg { display: block; width: 100%; }
@@ -50,22 +92,42 @@
   .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
   .tip { position: absolute; pointer-events: none; background: var(--pop); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 10px; padding: 7px 11px; font-size: 12px; white-space: nowrap; z-index: 5; }
   .tip b { display: block; margin-bottom: 2px; font-family: var(--mono); font-weight: 400; color: var(--c0); }
+
+  /* таблицы */
   .wrap { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
-  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
   th:first-child, td:first-child { text-align: left; }
   th { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 400; vertical-align: bottom; }
+  th[data-sort] { cursor: pointer; user-select: none; }
+  th[data-sort]:hover { color: var(--fg); }
+  th .arr { color: var(--c0); }
   tbody tr:hover td { background: #fff8ec; }
+  td.bar { position: relative; }
+  td.bar span.b { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); height: 8px; border-radius: 4px; background: #f8c49c; z-index: 0; }
+  td.bar span.v { position: relative; z-index: 1; }
+  td.good { color: var(--ok); font-weight: 700; } td.bad { color: var(--bad); font-weight: 700; }
+  td .wd { color: var(--muted); font-size: 11px; margin-left: 6px; }
+  tfoot td { font-weight: 700; border-bottom: none; border-top: 2px solid var(--line); }
+
   details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
   details dl { font-size: 13px; line-height: 1.5; }
   details dt { font-weight: 700; margin-top: 8px; } details dd { margin: 0; color: var(--muted); }
   .error { color: var(--bad); }
   .foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 16px; }
-  .logo { display: block; height: 48px; width: auto; }
-  .logo-sm { height: 24px; }
-  .foot .wordmark { font-size: 22px; }
-  .foot .wordmark u { border-bottom-width: 1.5px; padding-bottom: 2px; }
-  @media (max-width: 520px) { .hero { padding: 22px 20px 24px; border-radius: 18px; } h1 { font-size: 26px; } .logo { height: 40px; } }
+
+  @media (max-width: 560px) {
+    .hero { padding: 20px 18px 22px; border-radius: 20px; }
+    h1 { font-size: 32px; } .logo { height: 38px; }
+    .big { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .big .card { padding: 14px 14px 10px; }
+    .big .t-value { font-size: 22px; }
+    .small { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .small .card { padding: 14px; }
+    .small .t-value { font-size: 20px; }
+    .seg { width: 100%; } .seg button { flex: 1; padding: 7px 6px; }
+  }
+  @media print { .seg { display: none; } }
 </style>
 </head>
 <body>
@@ -75,29 +137,60 @@
       <img class="logo" src="logo.png" alt="psa">
       <div class="pill">Пилотный запуск ОП</div>
     </div>
-    <div class="kicker">Ежедневный отчёт · Meta таргет</div>
-    <h1>Таргет → лиды → продажи</h1>
+    <div class="kicker">Meta таргет → лиды → продажи</div>
+    <h1>Ключевые цифры</h1>
     <p class="lede" id="lede">Загружаю данные…</p>
-    <div class="meta">Период: <span id="period">—</span> · обновлено <span id="updated">—</span></div>
+    <div class="hero-foot">
+      <div class="meta">Период: <span id="period">—</span> · обновлено <span id="updated">—</span></div>
+      <div class="seg" role="group" aria-label="Период">
+        <button type="button" data-win="all" aria-pressed="true">Весь пилот</button>
+        <button type="button" data-win="14" aria-pressed="false">14 дней</button>
+        <button type="button" data-win="7" aria-pressed="false">7 дней</button>
+      </div>
+    </div>
   </header>
 
-  <section class="tiles" id="tiles"></section>
+  <section class="big" id="big" aria-label="Главные показатели"></section>
+
+  <section>
+    <div class="kicker" style="margin: 0 0 8px 4px">Эффективность</div>
+    <div class="small" id="small" aria-label="Эффективность"></div>
+  </section>
+
+  <section class="trio">
+    <div class="card" id="lastday">
+      <div class="kicker">Последний день</div>
+      <h2 id="ld-date">—</h2>
+      <dl class="kv" id="ld-kv"></dl>
+      <div class="camps" id="ld-camps"></div>
+    </div>
+    <div class="card">
+      <div class="kicker">Воронка</div>
+      <h2>От показа до продажи</h2>
+      <div class="funnel" id="funnel"></div>
+    </div>
+    <div class="card">
+      <div class="kicker">Рекорды периода</div>
+      <h2>Лучшие дни</h2>
+      <ul class="records" id="records"></ul>
+    </div>
+  </section>
 
   <section class="charts">
     <div class="card">
-      <div class="kicker">Step 001</div>
-      <h2>Расход и выручка по дням</h2>
-      <div class="legend"><span><i style="background:var(--c-muted)"></i>Расход на рекламу, ₸</span><span><i style="background:var(--c0)"></i>Сумма продаж, ₸</span></div>
-      <div class="chart" id="chart-money"></div>
+      <div class="kicker">Окупаемость</div>
+      <h2>Выручка и расход нарастающим итогом</h2>
+      <div class="legend"><span><i style="background:var(--c0)"></i>Сумма продаж, ₸</span><span><i style="background:var(--ref)"></i>Расход на рекламу, ₸</span></div>
+      <div class="chart" id="chart-cum"></div>
     </div>
     <div class="card">
-      <div class="kicker">Step 002</div>
+      <div class="kicker">Объёмы</div>
       <h2>Лиды и продажи по дням</h2>
       <div class="legend"><span><i style="background:var(--c-muted)"></i>Лиды, шт</span><span><i style="background:var(--c0)"></i>Продаж, шт</span></div>
       <div class="chart" id="chart-leads"></div>
     </div>
     <div class="card">
-      <div class="kicker">Step 003</div>
+      <div class="kicker">Стоимость</div>
       <h2>Цена лида по дням</h2>
       <div class="legend"><span><i style="background:var(--c1)"></i>Цена лида, ₸</span><span><i style="background:var(--ref)"></i>Среднее за период</span></div>
       <div class="chart" id="chart-cpl"></div>
@@ -105,19 +198,23 @@
   </section>
 
   <section class="card">
-    <div class="kicker">Step 004</div>
-      <h2>По дням</h2>
-    <p class="note">Только дни, где были расход, лиды или продажи.</p>
-    <div class="wrap"><table>
-      <thead><tr><th>Дата</th><th>Расход, ₸</th><th>Показы</th><th>Клики</th><th>Лиды</th><th>Продаж</th><th>Сумма продаж, ₸</th><th>Цена лида, ₸</th><th>Конверсия</th><th>CAC, ₸</th><th>ДРР</th></tr></thead>
+    <div class="sec-head"><div><div class="kicker">Детализация</div><h2>По дням</h2></div></div>
+    <p class="note">Свежие дни сверху. Нажмите на заголовок столбца, чтобы отсортировать. Цена лида <b style="color:var(--ok)">зелёная</b>, если заметно ниже средней, и <b style="color:var(--bad)">красная</b>, если заметно выше.</p>
+    <div class="wrap"><table id="daily">
+      <thead><tr>
+        <th data-sort="date">Дата</th><th data-sort="spend">Расход, ₸</th><th data-sort="impressions">Показы</th><th data-sort="clicks">Клики</th>
+        <th data-sort="leads">Лиды</th><th data-sort="sales">Продаж</th><th data-sort="revenue">Сумма продаж, ₸</th>
+        <th data-sort="cpl">Цена лида, ₸</th><th data-sort="conv">Конверсия</th><th data-sort="cac">CAC, ₸</th><th data-sort="drr">ДРР</th>
+      </tr></thead>
       <tbody id="daily-body"></tbody>
+      <tfoot id="daily-foot"></tfoot>
     </table></div>
   </section>
 
   <section class="card">
-    <div class="kicker">Step 005</div>
-      <h2>Менеджеры отдела продаж</h2>
-    <p class="note">Сумма по листу «Продажи» за весь период. Пустые ячейки в файле считаются как ноль.</p>
+    <div class="kicker">Команда</div>
+    <h2>Менеджеры отдела продаж</h2>
+    <p class="note">Сумма по листу «Продажи» за выбранный период. Пустые ячейки в файле считаются как ноль.</p>
     <div class="wrap"><table>
       <thead><tr><th>Менеджер</th><th>Получено лидов</th><th>Обработано</th><th>Консультации</th><th>Продаж</th><th>Сумма продаж, ₸</th><th>Поступило оплат, ₸</th><th>Конверсия</th><th>Средний чек, ₸</th></tr></thead>
       <tbody id="managers-body"></tbody>
@@ -131,8 +228,10 @@
       <dt>Конверсия лид → продажа</dt><dd>Продажи (лист «Продажи») ÷ лиды (лист «Таргет»).</dd>
       <dt>Цена продажи (CAC)</dt><dd>Расход на рекламу ÷ число продаж.</dd>
       <dt>ДРР</dt><dd>Доля рекламных расходов: расход ÷ сумма продаж. Чем ниже, тем лучше.</dd>
+      <dt>ROMI</dt><dd>(Сумма продаж − расход) ÷ расход. Сколько заработано сверх каждого вложенного тенге, без учёта себестоимости.</dd>
       <dt>Средний чек</dt><dd>Сумма продаж ÷ число продаж.</dd>
-      <dt>Изменение под карточками</dt><dd>Последние 7 дней с данными против 7 дней перед ними.</dd>
+      <dt>Изменение в карточках</dt><dd>Для «14 дней» и «7 дней» — сравнение с таким же отрезком сразу перед ним. Для «Весь пилот» — последние 7 дней против 7 дней перед ними. Суммы (продажи, лиды, расход) сравниваются в среднем за день, чтобы короткий отрезок не выглядел хуже из-за меньшего числа дней.</dd>
+      <dt>Воронка</dt><dd>Показы и лиды — лист «Таргет», продажи — лист «Продажи». Клики в воронку не входят: с 10.12 они в файле не заполняются.</dd>
     </dl>
   </details>
 
@@ -149,151 +248,341 @@ const F = {
   int: (v) => (v == null ? '—' : d3.format(',.0f')(v).replace(/,/g, nbsp)),
   tg: (v) => (v == null ? '—' : d3.format(',.0f')(v).replace(/,/g, nbsp) + nbsp + '₸'),
   pct: (v) => (v == null ? '—' : d3.format('.1f')(v * 100).replace('.', ',') + '%'),
+  pct0: (v) => (v == null ? '—' : d3.format('.0f')(v * 100) + '%'),
   x: (v) => (v == null ? '—' : d3.format('.1f')(v).replace('.', ',') + nbsp + '₸'),
   date: (d) => d.slice(8, 10) + '.' + d.slice(5, 7),
   full: (d) => d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4),
+  wd: (d) => ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'][new Date(d + 'T00:00:00Z').getUTCDay()],
   short: (v) => (Math.abs(v) >= 1e6 ? d3.format('.1f')(v / 1e6).replace('.', ',') + 'M' : Math.abs(v) >= 1e4 ? d3.format('.0f')(v / 1e3) + 'K' : Math.abs(v) >= 1e3 ? d3.format('.1~f')(v / 1e3).replace('.', ',') + 'K' : d3.format('.0f')(v))
 };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const ratios = (o) => ({...o,
   cpl: o.leads ? o.spend / o.leads : null, conv: o.leads ? o.sales / o.leads : null,
   avg: o.sales ? o.revenue / o.sales : null, cac: o.sales ? o.spend / o.sales : null,
-  drr: o.revenue ? o.spend / o.revenue : null, roas: o.spend ? o.revenue / o.spend : null});
+  drr: o.revenue ? o.spend / o.revenue : null, roas: o.spend ? o.revenue / o.spend : null,
+  romi: o.spend ? (o.revenue - o.spend) / o.spend : null});
+const dayShift = (d, k) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + k); return t.toISOString().slice(0, 10); };
 
-function compute(data) {
+let RAW = null, ALL = null, WIN = 'all', SORT = {key: 'date', dir: -1};
+
+function buildDaily(data) {
   const by = new Map();
-  const get = (d) => { if (!by.has(d)) by.set(d, {date: d, spend: 0, leads: 0, impressions: 0, clicks: 0, sales: 0, revenue: 0, paid: 0}); return by.get(d); };
-  for (const r of data.target) { const o = get(r['Дата']); o.spend += n(r['Расход на рекламу, ₸']); o.leads += n(r['Лиды (заявки), шт']); o.impressions += n(r['Показы']); o.clicks += n(r['Клики']); }
+  const get = (d) => { if (!by.has(d)) by.set(d, {date: d, spend: 0, leads: 0, impressions: 0, clicks: 0, sales: 0, revenue: 0, paid: 0, camps: ''}); return by.get(d); };
+  for (const r of data.target) {
+    const o = get(r['Дата']); o.spend += n(r['Расход на рекламу, ₸']); o.leads += n(r['Лиды (заявки), шт']); o.impressions += n(r['Показы']); o.clicks += n(r['Клики']);
+    if (r['Кампания / комментарий']) o.camps = String(r['Кампания / комментарий']);
+  }
   for (const r of data.sales) { const o = get(r['Дата']); o.sales += n(r['Продаж, шт']); o.revenue += n(r['Сумма продаж, ₸']); o.paid += n(r['Поступило оплат, ₸']); }
-  const daily = [...by.values()].filter((o) => o.spend > 0 || o.leads > 0 || o.sales > 0).sort((a, b) => (a.date < b.date ? -1 : 1)).map(ratios);
-  const agg = (rows) => { const s = (k) => rows.reduce((a, r) => a + r[k], 0);
-    return ratios({days: rows.length, spend: s('spend'), leads: s('leads'), sales: s('sales'), revenue: s('revenue'), paid: s('paid')}); };
-  const mg = new Map();
-  for (const r of data.sales) {
-    const m = String(r['Менеджер'] ?? '').trim() || 'Не указан';
-    if (!mg.has(m)) mg.set(m, {manager: m, leads: 0, processed: 0, consults: 0, sales: 0, revenue: 0, paid: 0});
-    const o = mg.get(m);
-    o.leads += n(r['Получено лидов, шт']); o.processed += n(r['Обработано лидов, шт']); o.consults += n(r['Консультации, шт']);
-    o.sales += n(r['Продаж, шт']); o.revenue += n(r['Сумма продаж, ₸']); o.paid += n(r['Поступило оплат, ₸']);
+  return [...by.values()].filter((o) => o.spend > 0 || o.leads > 0 || o.sales > 0).sort((a, b) => (a.date < b.date ? -1 : 1)).map(ratios);
+}
+const agg = (rows) => { const s = (k) => rows.reduce((a, r) => a + r[k], 0);
+  return ratios({days: rows.length, spend: s('spend'), leads: s('leads'), sales: s('sales'), revenue: s('revenue'), paid: s('paid'), impressions: s('impressions')}); };
+
+function windowed() {
+  if (!ALL.length) return {rows: [], cur: agg([]), prev: null, label: ''};
+  const last = ALL[ALL.length - 1].date;
+  if (WIN === 'all') {
+    const l7 = dayShift(last, -6), p7 = dayShift(last, -13);
+    return {rows: ALL, cur: agg(ALL), cmpA: agg(ALL.filter((r) => r.date >= l7)), cmpB: agg(ALL.filter((r) => r.date >= p7 && r.date < l7)), cmpDays: 7, label: 'посл. 7 дн. к пред. 7'};
   }
-  const managers = [...mg.values()].sort((a, b) => b.revenue - a.revenue).map((o) => ({...o, conv: o.leads ? o.sales / o.leads : null, avg: o.sales ? o.revenue / o.sales : null}));
-  return {daily, total: agg(daily), last: agg(daily.slice(-7)), prev: agg(daily.slice(-14, -7)), managers};
+  const k = +WIN, from = dayShift(last, -(k - 1)), pfrom = dayShift(last, -(2 * k - 1));
+  const rows = ALL.filter((r) => r.date >= from);
+  const prevRows = ALL.filter((r) => r.date >= pfrom && r.date < from);
+  return {rows, cur: agg(rows), cmpA: agg(rows), cmpB: agg(prevRows), cmpDays: k, label: 'к пред. ' + k + ' дн.'};
 }
 
-function renderText(c, data) {
-  const t = c.total, lede = document.getElementById('lede');
+function changeChip(w, k, good) {
+  const isSum = ['revenue', 'sales', 'leads', 'spend'].includes(k);
+  const A = w.cmpA, B = w.cmpB;
+  const box = el('div', 't-sub');
+  if (!B || B.days < 3 || !A.days || A[k] == null || B[k] == null || B[k] === 0) { box.textContent = 'мало данных для сравнения'; return box; }
+  const ch = isSum ? (A[k] / A.days) / (B[k] / B.days) - 1 : A[k] / B[k] - 1;
+  const c = el('span', 'chip ' + (!good || Math.abs(ch) < 0.005 ? 'flat' : ((ch > 0) === (good === 'up') ? 'good' : 'bad')));
+  c.textContent = (ch > 0 ? '↑ +' : ch < 0 ? '↓ −' : '') + F.pct0(Math.abs(ch));
+  box.append(c, document.createTextNode((isSum ? 'в день, ' : '') + w.label));
+  return box;
+}
+
+function spark(container, rows, key, color) {
+  const pts = rows.map((r) => r[key]).filter((v) => v != null);
+  if (pts.length < 2) return;
+  const W = Math.max(120, container.clientWidth), H = 40;
+  const x = d3.scaleLinear().domain([0, rows.length - 1]).range([2, W - 2]);
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r[key] || 0) || 1]).range([H - 3, 3]);
+  const svg = d3.select(container).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('preserveAspectRatio', 'none').attr('aria-hidden', 'true');
+  const gid = 'g' + Math.random().toString(36).slice(2);
+  const g = svg.append('defs').append('linearGradient').attr('id', gid).attr('x1', 0).attr('x2', 0).attr('y1', 0).attr('y2', 1);
+  g.append('stop').attr('offset', '0%').attr('stop-color', color).attr('stop-opacity', .28);
+  g.append('stop').attr('offset', '100%').attr('stop-color', color).attr('stop-opacity', 0);
+  const def = (r) => r[key] != null;
+  svg.append('path').datum(rows).attr('d', d3.area().defined(def).x((r, i) => x(i)).y0(H).y1((r) => y(r[key]))).attr('fill', `url(#${gid})`);
+  svg.append('path').datum(rows).attr('d', d3.line().defined(def).x((r, i) => x(i)).y((r) => y(r[key]))).attr('fill', 'none').attr('stroke', color).attr('stroke-width', 2).attr('vector-effect', 'non-scaling-stroke');
+}
+
+function renderHero(w) {
+  const t = w.cur, lede = document.getElementById('lede');
   lede.replaceChildren();
-  const b = (txt) => { const e = document.createElement('b'); e.textContent = txt; return e; };
-  lede.append('За ' + t.days + ' дн. реклама принесла ', b(F.int(t.leads)), ' лидов и ', b(F.int(t.sales)), ' продаж на ', b(F.tg(t.revenue)), '. Каждый тенге рекламы вернул ', b(F.x(t.roas)), ' выручки.');
-  document.getElementById('period').textContent = c.daily.length ? F.full(c.daily[0].date) + ' – ' + F.full(c.daily[c.daily.length - 1].date) : '—';
-  const up = new Date(data.updatedAt);
+  const b = (txt) => el('b', null, txt);
+  if (!w.rows.length) { lede.textContent = 'За выбранный период данных нет.'; return; }
+  const per = WIN === 'all' ? 'За ' + t.days + ' дн. пилота' : 'За последние ' + WIN + ' дн.';
+  lede.append(per + ' реклама принесла ', b(F.int(t.leads)), ' лидов и ', b(F.int(t.sales)), ' продаж на ', b(F.tg(t.revenue)),
+    '. Каждый тенге рекламы вернул ', b(F.x(t.roas)), ' выручки.');
+  document.getElementById('period').textContent = F.full(w.rows[0].date) + ' – ' + F.full(w.rows[w.rows.length - 1].date);
+  const up = new Date(RAW.updatedAt);
   document.getElementById('updated').textContent = isNaN(up) ? '—' : up.toLocaleString('ru-RU', {timeZone: 'Asia/Almaty', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}) + ' (Алматы)';
-  const tiles = [
-    ['Сумма продаж', 'revenue', F.tg, 'up'], ['Продаж, шт', 'sales', F.int, 'up'], ['Лиды, шт', 'leads', F.int, 'up'], ['Расход на рекламу', 'spend', F.tg, null],
-    ['Цена лида', 'cpl', F.tg, 'down'], ['Конверсия лид → продажа', 'conv', F.pct, 'up'], ['Цена продажи (CAC)', 'cac', F.tg, 'down'],
-    ['ДРР (реклама / выручка)', 'drr', F.pct, 'down'], ['Средний чек', 'avg', F.tg, 'up']];
-  const box = document.getElementById('tiles'); box.replaceChildren();
-  for (const [label, k, fmt, good] of tiles) {
-    const card = document.createElement('div'); card.className = 'card';
-    const st = document.createElement('div'); st.className = 't-step'; st.textContent = String(box.children.length + 1).padStart(3, '0');
-    const l = document.createElement('div'); l.className = 't-label'; l.textContent = label;
-    const v = document.createElement('div'); v.className = 't-value'; v.textContent = fmt(t[k]);
-    const s = document.createElement('div'); s.className = 't-sub';
-    const isSum = ['revenue', 'sales', 'leads', 'spend'].includes(k);
-    const a = c.last[k], p = c.prev[k];
-    if ((isSum ? c.prev.days < 7 : c.prev.days < 3) || a == null || p == null || p === 0) s.textContent = 'нет данных для сравнения';
-    else {
-      const ch = a / p - 1, sp = document.createElement('span');
-      sp.textContent = (ch > 0 ? '▲ +' : ch < 0 ? '▼ ' : '') + F.pct(ch).replace('-', '−');
-      if (good && ch !== 0) sp.className = ((ch > 0) === (good === 'up')) ? 'good' : 'bad';
-      s.append(sp, ' за 7 дней к пред. 7');
+}
+
+function renderTiles(w) {
+  const big = [['Сумма продаж', 'revenue', F.tg, 'up', 'var(--c0)'], ['Продаж, шт', 'sales', F.int, 'up', 'var(--c0)'],
+    ['Лиды, шт', 'leads', F.int, 'up', 'var(--c0)'], ['Расход на рекламу', 'spend', F.tg, null, 'var(--ref)']];
+  const small = [['Цена лида', 'cpl', F.tg, 'down'], ['Конверсия лид → продажа', 'conv', F.pct, 'up'], ['Цена продажи (CAC)', 'cac', F.tg, 'down'],
+    ['Средний чек', 'avg', F.tg, 'up'], ['ДРР', 'drr', F.pct, 'down'], ['ROMI', 'romi', F.pct0, 'up']];
+  const make = (box, list, withSpark, start) => {
+    box.replaceChildren();
+    list.forEach(([label, k, fmt, good, color], i) => {
+      const card = el('div', 'card');
+      card.append(el('div', 't-step', String(start + i).padStart(3, '0')), el('div', 't-label', label), el('div', 't-value', fmt(w.cur[k])), changeChip(w, k, good));
+      if (withSpark) { const s = el('div', 'spark'); card.append(s); box.append(card); spark(s, w.rows, k, color); } else box.append(card);
+    });
+  };
+  make(document.getElementById('big'), big, true, 1);
+  make(document.getElementById('small'), small, false, 5);
+}
+
+function renderLastDay() {
+  const r = ALL[ALL.length - 1];
+  const kv = document.getElementById('ld-kv'), camps = document.getElementById('ld-camps');
+  kv.replaceChildren(); camps.replaceChildren();
+  if (!r) return;
+  document.getElementById('ld-date').textContent = F.full(r.date) + ', ' + F.wd(r.date);
+  const avg = agg(ALL);
+  const rows = [['Расход', F.tg(r.spend)], ['Лиды', F.int(r.leads)], ['Цена лида', F.tg(r.cpl)], ['Продажи', F.int(r.sales)], ['Сумма продаж', F.tg(r.revenue)]];
+  for (const [k, v] of rows) { kv.append(el('dt', null, k), el('dd', null, v)); }
+  if (r.cpl != null && avg.cpl) {
+    const d = r.cpl / avg.cpl - 1;
+    const dd = kv.children[5];
+    const c = el('span', 'chip ' + (Math.abs(d) < 0.05 ? 'flat' : d < 0 ? 'good' : 'bad'), (d < 0 ? '−' : '+') + F.pct0(Math.abs(d)) + ' к среднему');
+    c.style.marginRight = '6px'; dd.prepend(c);
+  }
+  const list = r.camps.split(';')[0].split(',').map((s) => s.trim()).filter(Boolean).slice(0, 6);
+  list.forEach((s) => camps.append(el('span', null, s)));
+}
+
+function renderFunnel(w) {
+  const box = document.getElementById('funnel'); box.replaceChildren();
+  const t = w.cur;
+  const steps = [['Показы', t.impressions, 'var(--c-muted)'], ['Лиды', t.leads, '#f6a25e'], ['Продажи', t.sales, 'var(--c1)']];
+  const max = steps[0][1] || 1;
+  steps.forEach(([name, v, color], i) => {
+    if (i > 0) {
+      const prev = steps[i - 1][1];
+      box.append(el('div', 'f-conv', '↓ ' + (prev ? F.pct(v / prev) : '—') + (i === 1 ? ' показов стали лидами' : ' лидов купили')));
     }
-    card.append(st, l, v, s); box.append(card);
+    const row = el('div', 'f-row'), bar = el('div', 'f-bar'), fill = el('div', 'f-fill');
+    fill.style.width = Math.max(4, Math.sqrt(v / max) * 100) + '%'; fill.style.background = color;
+    bar.append(fill, el('span', 'f-val', F.int(v)));
+    row.append(el('div', 'f-name', name), bar); box.append(row);
+  });
+  const p = el('div', 'f-conv', 'Ширина полос — в масштабе корня, иначе продажи не видно рядом с показами');
+  p.style.paddingLeft = '0'; p.style.marginTop = '6px'; box.append(p);
+}
+
+function renderRecords(w) {
+  const ul = document.getElementById('records'); ul.replaceChildren();
+  const rows = w.rows; if (!rows.length) return;
+  const best = (k, dir = 1, f = () => true) => rows.filter((r) => r[k] != null && f(r)).reduce((a, b) => (a == null || (b[k] - a[k]) * dir > 0 ? b : a), null);
+  const rev = best('revenue'), lead = best('leads'), cpl = best('cpl', -1, (r) => r.leads > 0);
+  let streak = 0; for (let i = ALL.length - 1; i >= 0 && ALL[i].sales === 0; i--) streak++;
+  const items = [
+    ['💰', 'Больше всего продаж', rev && rev.revenue > 0 ? F.tg(rev.revenue) + ' · ' + F.date(rev.date) + ' (' + rev.sales + ' шт)' : '—'],
+    ['📈', 'Больше всего лидов', lead ? F.int(lead.leads) + ' · ' + F.date(lead.date) : '—'],
+    ['🎯', 'Самый дешёвый лид', cpl ? F.tg(cpl.cpl) + ' · ' + F.date(cpl.date) : '—'],
+    ['⏳', 'Дней без продаж подряд', streak ? streak + ' (по ' + F.date(ALL[ALL.length - 1].date) + ')' : 'нет, вчера были продажи']
+  ];
+  for (const [ic, t, v] of items) {
+    const li = el('li'), txt = el('div');
+    txt.append(el('div', 'r-t', t), el('div', 'r-v', v));
+    li.append(el('div', 'ic', ic), txt); ul.append(li);
   }
 }
 
-function tooltip(el) { const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; el.append(tip); return tip; }
-function showTip(tip, el, lines, px, py) {
-  tip.replaceChildren();
-  lines.forEach((t, i) => { const e = document.createElement(i ? 'div' : 'b'); e.textContent = t; tip.append(e); });
+function tooltip(c) { const t = el('div', 'tip'); t.hidden = true; c.append(t); return t; }
+function showTip(tip, c, lines, px, py) {
+  tip.replaceChildren(); lines.forEach((s, i) => tip.append(el(i ? 'div' : 'b', null, s)));
   tip.hidden = false;
-  tip.style.left = Math.min(Math.max(0, px + 12), el.clientWidth - tip.offsetWidth) + 'px';
+  tip.style.left = Math.min(Math.max(0, px + 12), c.clientWidth - tip.offsetWidth) + 'px';
   tip.style.top = Math.max(0, py - 44) + 'px';
 }
-function axes(svg, y, W, H) {
+function axes(svg, y, W) {
   const g = svg.append('g').call(d3.axisLeft(y).ticks(4).tickFormat(F.short).tickSize(0));
   let ml = 0; g.selectAll('text').each(function () { ml = Math.max(ml, this.getComputedTextLength()); });
   ml += 10; g.attr('transform', `translate(${ml - 4},0)`).select('.domain').remove();
   svg.insert('g', ':first-child').selectAll('line').data(y.ticks(4)).join('line').attr('x1', ml).attr('x2', W - 4).attr('y1', (v) => y(v)).attr('y2', (v) => y(v)).style('stroke', 'var(--grid)');
   return ml;
 }
-function barChart(el, rows, keys, names, fmt, label) {
-  el.replaceChildren();
-  if (!rows.length) { el.textContent = 'Пока нет данных.'; return; }
-  const W = Math.max(280, el.clientWidth), H = 220, colors = ['var(--c-muted)', 'var(--c0)'];
-  const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => d3.max(keys, (k) => r[k])) || 1]).nice().range([H - 24, 8]);
-  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', label);
-  const ml = axes(svg, y, W, H);
-  const x0 = d3.scaleBand().domain(rows.map((r) => r.date)).range([ml, W - 16]).paddingInner(0.25);
-  const x1 = d3.scaleBand().domain(keys).range([0, x0.bandwidth()]).padding(0.08);
-  const every = Math.ceil(rows.length / Math.max(1, Math.floor((W - ml) / 44)));
-  svg.append('g').attr('transform', `translate(0,${H - 24})`).call(d3.axisBottom(x0).tickSize(0).tickPadding(8).tickFormat((d, i) => (i % every === 0 ? F.date(d) : '')))
-    .select('.domain').style('stroke', 'var(--axis)');
-  svg.append('g').selectAll('g').data(rows).join('g').attr('transform', (r) => `translate(${x0(r.date)},0)`)
-    .selectAll('rect').data((r) => keys.map((k, i) => ({k, i, v: r[k] || 0}))).join('rect')
-    .attr('x', (o) => x1(o.k)).attr('width', x1.bandwidth()).attr('y', (o) => y(o.v)).attr('height', (o) => y(0) - y(o.v)).attr('rx', 1.5).style('fill', (o) => colors[o.i]);
-  const tip = tooltip(el);
-  svg.append('g').selectAll('rect').data(rows).join('rect')
-    .attr('x', (r) => x0(r.date) - x0.step() * x0.paddingInner() / 2).attr('width', x0.step()).attr('height', H - 24).style('fill', 'transparent')
-    .on('pointerenter pointermove', (ev, r) => { const [px, py] = d3.pointer(ev, el); showTip(tip, el, [F.date(r.date), ...keys.map((k, i) => names[i] + ': ' + fmt[i](r[k]))], px, py); })
-    .on('pointerleave', () => { tip.hidden = true; });
-}
-function cplChart(el, daily, avg) {
-  el.replaceChildren();
-  const rows = daily.filter((r) => r.cpl != null);
-  if (!rows.length) { el.textContent = 'Пока нет данных.'; return; }
-  const W = Math.max(280, el.clientWidth), H = 220, parse = (s) => new Date(s + 'T00:00:00Z');
-  const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.cpl) * 1.1]).nice().range([H - 24, 14]);
-  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', 'Линия: цена лида по дням в тенге, со средним за период');
-  const ml = axes(svg, y, W, H);
-  const x = d3.scaleUtc().domain(d3.extent(rows, (r) => parse(r.date))).range([ml + 14, W - 18]);
+const parse = (s) => new Date(s + 'T00:00:00Z');
+function timeX(svg, rows, ml, W, H) {
+  const x = d3.scaleUtc().domain(d3.extent(rows, (r) => parse(r.date))).range([ml + 10, W - 18]);
   svg.append('g').attr('transform', `translate(0,${H - 24})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.min(rows.length, Math.floor((W - ml) / 56)))).tickSize(0).tickPadding(8).tickFormat(d3.utcFormat('%d.%m')))
     .select('.domain').style('stroke', 'var(--axis)');
-  if (avg != null) svg.append('line').attr('x1', ml).attr('x2', W - 4).attr('y1', y(avg)).attr('y2', y(avg)).style('stroke', 'var(--ref)').style('stroke-dasharray', '4 3');
-  svg.append('path').datum(rows).attr('d', d3.line().x((r) => x(parse(r.date))).y((r) => y(r.cpl))).style('fill', 'none').style('stroke', 'var(--c1)').style('stroke-width', 2.5);
-  svg.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => x(parse(r.date))).attr('cy', (r) => y(r.cpl)).attr('r', 3.5).style('fill', 'var(--c1)');
-  const tip = tooltip(el);
+  return x;
+}
+function hover(svg, c, rows, x, ml, W, H, ys, lines) {
+  const tip = tooltip(c);
+  const dots = ys.map(([fy, color]) => svg.append('circle').attr('r', 5).style('fill', '#fff').style('stroke', color).style('stroke-width', 2).attr('visibility', 'hidden'));
+  const vline = svg.insert('line', ':first-child').style('stroke', 'var(--axis)').attr('y1', 8).attr('y2', H - 24).attr('visibility', 'hidden');
   svg.append('rect').attr('x', ml).attr('width', W - ml).attr('height', H - 24).style('fill', 'transparent')
     .on('pointerenter pointermove', (ev) => {
       const t = x.invert(d3.pointer(ev, svg.node())[0]);
       const r = rows.reduce((a, b) => (Math.abs(parse(b.date) - t) < Math.abs(parse(a.date) - t) ? b : a));
-      const s = el.clientWidth / W;
-      showTip(tip, el, [F.date(r.date), 'Цена лида: ' + F.tg(r.cpl), 'Лиды: ' + F.int(r.leads) + ', расход: ' + F.tg(r.spend)], x(parse(r.date)) * s, y(r.cpl) * s - 10);
+      const cx = x(parse(r.date)), s = c.clientWidth / W;
+      vline.attr('x1', cx).attr('x2', cx).attr('visibility', 'visible');
+      ys.forEach(([fy], i) => { const v = fy(r); if (v == null) dots[i].attr('visibility', 'hidden'); else dots[i].attr('cx', cx).attr('cy', v).attr('visibility', 'visible'); });
+      showTip(tip, c, lines(r), cx * s, d3.min(ys, ([fy]) => fy(r) ?? H) * s - 10);
     })
-    .on('pointerleave', () => { tip.hidden = true; });
+    .on('pointerleave', () => { tip.hidden = true; vline.attr('visibility', 'hidden'); dots.forEach((d) => d.attr('visibility', 'hidden')); });
 }
-function table(id, rows, cols, empty) {
-  const body = document.getElementById(id); body.replaceChildren();
-  if (!rows.length) { const td = body.insertRow().insertCell(); td.colSpan = cols.length; td.textContent = empty; return; }
-  for (const r of rows) { const tr = body.insertRow(); for (const [k, f] of cols) tr.insertCell().textContent = f(r[k]); }
+function emptyChart(c) { c.replaceChildren(); c.textContent = 'Пока нет данных.'; }
+
+function cumChart(c, rows) {
+  c.replaceChildren(); if (rows.length < 2) return emptyChart(c);
+  let s = 0, v = 0; const data = rows.map((r) => ({date: r.date, spend: (s += r.spend), revenue: (v += r.revenue)}));
+  const W = Math.max(280, c.clientWidth), H = 220;
+  const y = d3.scaleLinear().domain([0, d3.max(data, (r) => Math.max(r.spend, r.revenue)) || 1]).nice().range([H - 24, 10]);
+  const svg = d3.select(c).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', 'Линии: выручка и расход нарастающим итогом');
+  const ml = axes(svg, y, W), x = timeX(svg, data, ml, W, H);
+  svg.append('path').datum(data).attr('d', d3.area().x((r) => x(parse(r.date))).y0((r) => y(Math.min(r.spend, r.revenue))).y1((r) => y(r.revenue))).style('fill', 'var(--c0)').style('opacity', .12);
+  svg.append('path').datum(data).attr('d', d3.line().x((r) => x(parse(r.date))).y((r) => y(r.spend))).style('fill', 'none').style('stroke', 'var(--ref)').style('stroke-width', 2).style('stroke-dasharray', '5 4');
+  svg.append('path').datum(data).attr('d', d3.line().x((r) => x(parse(r.date))).y((r) => y(r.revenue))).style('fill', 'none').style('stroke', 'var(--c0)').style('stroke-width', 2.5);
+  const last = data[data.length - 1];
+  svg.append('text').attr('x', x(parse(last.date))).attr('y', y(last.revenue) - 8).attr('text-anchor', 'end').style('fill', 'var(--c0)').style('font-weight', 700).text(F.short(last.revenue));
+  hover(svg, c, data, x, ml, W, H, [[(r) => y(r.revenue), 'var(--c0)'], [(r) => y(r.spend), 'var(--ref)']],
+    (r) => [F.date(r.date), 'Продажи: ' + F.tg(r.revenue), 'Расход: ' + F.tg(r.spend), 'Окупилось в ' + (r.spend ? d3.format('.1f')(r.revenue / r.spend).replace('.', ',') : '—') + ' раз']);
 }
 
-let C = null;
-function drawCharts() {
-  if (!C) return;
-  barChart(document.getElementById('chart-money'), C.daily, ['spend', 'revenue'], ['Расход', 'Продажи'], [F.tg, F.tg], 'Столбцы по дням: расход на рекламу и сумма продаж');
-  barChart(document.getElementById('chart-leads'), C.daily, ['leads', 'sales'], ['Лиды', 'Продажи'], [F.int, F.int], 'Столбцы по дням: число лидов и продаж');
-  cplChart(document.getElementById('chart-cpl'), C.daily, C.total.cpl);
+function barChart(c, rows) {
+  c.replaceChildren(); if (!rows.length) return emptyChart(c);
+  const keys = ['leads', 'sales'], names = ['Лиды', 'Продажи'], colors = ['var(--c-muted)', 'var(--c0)'];
+  const W = Math.max(280, c.clientWidth), H = 220;
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.leads) || 1]).nice().range([H - 24, 8]);
+  const svg = d3.select(c).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', 'Столбцы по дням: число лидов и продаж');
+  const ml = axes(svg, y, W);
+  const x0 = d3.scaleBand().domain(rows.map((r) => r.date)).range([ml, W - 16]).paddingInner(0.25);
+  const x1 = d3.scaleBand().domain(keys).range([0, x0.bandwidth()]).padding(0.08);
+  const every = Math.ceil(rows.length / Math.max(1, Math.floor((W - ml) / 44)));
+  svg.append('g').attr('transform', `translate(0,${H - 24})`).call(d3.axisBottom(x0).tickSize(0).tickPadding(8).tickFormat((d, i) => ((rows.length - 1 - i) % every === 0 ? F.date(d) : '')))
+    .select('.domain').style('stroke', 'var(--axis)');
+  svg.append('g').selectAll('g').data(rows).join('g').attr('transform', (r) => `translate(${x0(r.date)},0)`)
+    .selectAll('rect').data((r) => keys.map((k, i) => ({k, i, v: r[k] || 0}))).join('rect')
+    .attr('x', (o) => x1(o.k)).attr('width', x1.bandwidth()).attr('y', (o) => y(o.v)).attr('height', (o) => y(0) - y(o.v)).attr('rx', 2).style('fill', (o) => colors[o.i]);
+  if (x1.bandwidth() > 9) svg.append('g').selectAll('text').data(rows.filter((r) => r.sales > 0)).join('text')
+    .attr('x', (r) => x0(r.date) + x1('sales') + x1.bandwidth() / 2).attr('y', (r) => y(r.sales) - 4).attr('text-anchor', 'middle').style('fill', 'var(--c1)').style('font-weight', 700).text((r) => r.sales);
+  const tip = tooltip(c);
+  svg.append('g').selectAll('rect').data(rows).join('rect')
+    .attr('x', (r) => x0(r.date) - x0.step() * x0.paddingInner() / 2).attr('width', x0.step()).attr('height', H - 24).style('fill', 'transparent')
+    .on('pointerenter pointermove', (ev, r) => { const [px, py] = d3.pointer(ev, c); showTip(tip, c, [F.date(r.date) + ', ' + F.wd(r.date), 'Лиды: ' + F.int(r.leads), 'Продажи: ' + F.int(r.sales), 'Конверсия: ' + F.pct(r.conv)], px, py); })
+    .on('pointerleave', () => { tip.hidden = true; });
 }
+
+function cplChart(c, all, avg) {
+  c.replaceChildren(); const rows = all.filter((r) => r.cpl != null); if (rows.length < 2) return emptyChart(c);
+  const W = Math.max(280, c.clientWidth), H = 220;
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.cpl) * 1.1]).nice().range([H - 24, 14]);
+  const svg = d3.select(c).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', 'Линия: цена лида по дням в тенге, со средним за период');
+  const ml = axes(svg, y, W), x = timeX(svg, rows, ml, W, H);
+  if (avg != null) {
+    svg.append('line').attr('x1', ml).attr('x2', W - 4).attr('y1', y(avg)).attr('y2', y(avg)).style('stroke', 'var(--ref)').style('stroke-dasharray', '4 3');
+    if (W >= 500) svg.append('text').attr('x', ml + 4).attr('y', y(avg) + 14).attr('text-anchor', 'start').text('среднее ' + F.int(avg));
+  }
+  svg.append('path').datum(rows).attr('d', d3.line().x((r) => x(parse(r.date))).y((r) => y(r.cpl))).style('fill', 'none').style('stroke', 'var(--c1)').style('stroke-width', 2.5);
+  svg.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => x(parse(r.date))).attr('cy', (r) => y(r.cpl)).attr('r', 3.5)
+    .style('fill', (r) => (avg && r.cpl > avg * 1.15 ? 'var(--bad)' : avg && r.cpl < avg * 0.85 ? 'var(--ok)' : 'var(--c1)'));
+  hover(svg, c, rows, x, ml, W, H, [[(r) => y(r.cpl), 'var(--c1)']], (r) => [F.date(r.date) + ', ' + F.wd(r.date), 'Цена лида: ' + F.tg(r.cpl), 'Лиды: ' + F.int(r.leads) + ', расход: ' + F.tg(r.spend)]);
+}
+
+function renderDaily(w) {
+  const body = document.getElementById('daily-body'), foot = document.getElementById('daily-foot');
+  body.replaceChildren(); foot.replaceChildren();
+  document.querySelectorAll('#daily th[data-sort]').forEach((th) => {
+    th.querySelector('.arr')?.remove();
+    th.setAttribute('aria-sort', th.dataset.sort === SORT.key ? (SORT.dir > 0 ? 'ascending' : 'descending') : 'none');
+    if (th.dataset.sort === SORT.key) th.append(el('span', 'arr', SORT.dir > 0 ? ' ↑' : ' ↓'));
+  });
+  if (!w.rows.length) { const td = body.insertRow().insertCell(); td.colSpan = 11; td.textContent = 'Нет данных.'; return; }
+  const avg = w.cur, maxRev = d3.max(w.rows, (r) => r.revenue) || 1;
+  const rows = [...w.rows].sort((a, b) => { const A = a[SORT.key], B = b[SORT.key]; if (A == null) return 1; if (B == null) return -1; return (A < B ? -1 : A > B ? 1 : 0) * SORT.dir; });
+  for (const r of rows) {
+    const tr = body.insertRow();
+    const d = tr.insertCell(); d.append(F.date(r.date), el('span', 'wd', F.wd(r.date)));
+    tr.insertCell().textContent = F.int(r.spend);
+    tr.insertCell().textContent = F.int(r.impressions);
+    tr.insertCell().textContent = r.clicks ? F.int(r.clicks) : '—';
+    tr.insertCell().textContent = F.int(r.leads);
+    tr.insertCell().textContent = F.int(r.sales);
+    const rv = tr.insertCell(); rv.className = 'bar';
+    if (r.revenue > 0) { const b = el('span', 'b'); b.style.width = Math.max(3, Math.round(r.revenue / maxRev * 45)) + '%'; rv.append(b); }
+    rv.append(el('span', 'v', F.int(r.revenue)));
+    const cp = tr.insertCell(); cp.textContent = F.int(r.cpl);
+    if (r.cpl != null && avg.cpl) cp.className = r.cpl > avg.cpl * 1.15 ? 'bad' : r.cpl < avg.cpl * 0.85 ? 'good' : '';
+    tr.insertCell().textContent = F.pct(r.conv);
+    tr.insertCell().textContent = F.int(r.cac);
+    tr.insertCell().textContent = F.pct(r.drr);
+  }
+  const tr = foot.insertRow();
+  ['Итого', F.int(avg.spend), F.int(avg.impressions), '', F.int(avg.leads), F.int(avg.sales), F.int(avg.revenue), F.int(avg.cpl), F.pct(avg.conv), F.int(avg.cac), F.pct(avg.drr)]
+    .forEach((v) => { tr.insertCell().textContent = v; });
+}
+
+function renderManagers(w) {
+  const body = document.getElementById('managers-body'); body.replaceChildren();
+  const dates = new Set(w.rows.map((r) => r.date));
+  const mg = new Map();
+  for (const r of RAW.sales) {
+    if (!dates.has(r['Дата'])) continue;
+    const m = String(r['Менеджер'] ?? '').trim() || 'Не указан';
+    if (!mg.has(m)) mg.set(m, {manager: m, leads: 0, processed: 0, consults: 0, sales: 0, revenue: 0, paid: 0});
+    const o = mg.get(m);
+    o.leads += n(r['Получено лидов, шт']); o.processed += n(r['Обработано лидов, шт']); o.consults += n(r['Консультации, шт']);
+    o.sales += n(r['Продаж, шт']); o.revenue += n(r['Сумма продаж, ₸']); o.paid += n(r['Поступило оплат, ₸']);
+  }
+  const rows = [...mg.values()].sort((a, b) => b.revenue - a.revenue);
+  if (!rows.length) { const td = body.insertRow().insertCell(); td.colSpan = 9; td.textContent = 'На листе «Продажи» за этот период строк нет.'; return; }
+  for (const o of rows) {
+    const tr = body.insertRow();
+    [o.manager, F.int(o.leads), F.int(o.processed), F.int(o.consults), F.int(o.sales), F.int(o.revenue), F.int(o.paid), F.pct(o.leads ? o.sales / o.leads : null), F.int(o.sales ? o.revenue / o.sales : null)]
+      .forEach((v) => { tr.insertCell().textContent = v; });
+  }
+}
+
+function drawCharts() {
+  const w = windowed();
+  cumChart(document.getElementById('chart-cum'), w.rows);
+  barChart(document.getElementById('chart-leads'), w.rows);
+  cplChart(document.getElementById('chart-cpl'), w.rows, w.cur.cpl);
+}
+function renderAll() {
+  const w = windowed();
+  renderHero(w); renderTiles(w); renderLastDay(); renderFunnel(w); renderRecords(w); drawCharts(); renderDaily(w); renderManagers(w);
+}
+
+document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+  WIN = b.dataset.win;
+  document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  if (ALL) renderAll();
+}));
+document.querySelectorAll('#daily th[data-sort]').forEach((th) => th.addEventListener('click', () => {
+  const k = th.dataset.sort;
+  SORT = SORT.key === k ? {key: k, dir: -SORT.dir} : {key: k, dir: k === 'date' ? -1 : -1};
+  if (ALL) renderDaily(windowed());
+}));
+
 fetch('data.json?t=' + Date.now(), {cache: 'no-store'})
   .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
   .then((data) => {
-    C = compute(data);
-    renderText(C, data);
-    drawCharts();
-    table('daily-body', C.daily, [['date', F.date], ['spend', F.int], ['impressions', F.int], ['clicks', (v) => (v ? F.int(v) : '—')], ['leads', F.int], ['sales', F.int], ['revenue', F.int], ['cpl', F.int], ['conv', F.pct], ['cac', F.int], ['drr', F.pct]], 'Пока нет данных.');
-    table('managers-body', C.managers, [['manager', String], ['leads', F.int], ['processed', F.int], ['consults', F.int], ['sales', F.int], ['revenue', F.int], ['paid', F.int], ['conv', F.pct], ['avg', F.int]], 'На листе «Продажи» пока нет строк.');
-    let w = window.innerWidth;
-    window.addEventListener('resize', () => { if (window.innerWidth !== w) { w = window.innerWidth; drawCharts(); } });
+    RAW = data; ALL = buildDaily(data);
+    renderAll();
+    let vw = window.innerWidth;
+    window.addEventListener('resize', () => { if (window.innerWidth !== vw) { vw = window.innerWidth; renderAll(); } });
   })
   .catch(() => { const l = document.getElementById('lede'); l.textContent = 'Не удалось загрузить данные. Обновите страницу позже.'; l.className = 'lede error'; });
 </script>
