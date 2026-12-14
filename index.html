@@ -36,6 +36,8 @@
   .lede { margin: 12px 0 0; line-height: 1.55; max-width: 50em; font-size: 16px; }
   .hero-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-top: 18px; }
   .meta { font-family: var(--mono); color: rgba(29,26,23,.72); font-size: 12px; }
+  .notice { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; font-weight: 600; background: rgba(255,255,255,.6); border-radius: 999px; padding: 4px 10px; }
+  .notice::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c1); }
   .seg { display: inline-flex; background: rgba(255,255,255,.55); border-radius: 999px; padding: 4px; gap: 2px; }
   .seg button { font: inherit; font-size: 13px; font-weight: 600; border: 0; background: transparent; color: var(--fg); padding: 7px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
   .seg button[aria-pressed="true"] { background: var(--fg); color: #fff; }
@@ -86,6 +88,7 @@
   /* графики */
   .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
   .chart { position: relative; min-height: 220px; }
+  .chart-empty { display: grid; place-items: center; text-align: center; color: var(--muted); font-size: 13px; padding: 0 20px; background: var(--soft); border-radius: 12px; }
   .chart svg { display: block; width: 100%; }
   .chart text { fill: var(--muted); font-size: 11px; font-family: var(--mono); }
   .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); margin: 6px 0 10px; }
@@ -141,11 +144,15 @@
     <h1>Ключевые цифры</h1>
     <p class="lede" id="lede">Загружаю данные…</p>
     <div class="hero-foot">
-      <div class="meta">Период: <span id="period">—</span> · обновлено <span id="updated">—</span></div>
+      <div>
+        <div class="meta">Период: <span id="period">—</span> · обновлено <span id="updated">—</span></div>
+        <div class="notice">Данные за сегодня появятся завтра до 11:00 (Алматы)</div>
+      </div>
       <div class="seg" role="group" aria-label="Период">
         <button type="button" data-win="all" aria-pressed="true">Весь пилот</button>
         <button type="button" data-win="14" aria-pressed="false">14 дней</button>
         <button type="button" data-win="7" aria-pressed="false">7 дней</button>
+        <button type="button" data-win="y" aria-pressed="false">Вчера</button>
       </div>
     </div>
   </header>
@@ -237,7 +244,7 @@
 
   <footer class="foot">
     <img class="logo logo-sm" src="logo.png" alt="psa">
-    <div class="kicker">Пилотный запуск отдела продаж · данные обновляются каждые 3 часа</div>
+    <div class="kicker">Пилотный запуск отдела продаж · данные за день появляются на следующий день до 11:00</div>
   </footer>
 </div>
 
@@ -261,6 +268,7 @@ const ratios = (o) => ({...o,
   avg: o.sales ? o.revenue / o.sales : null, cac: o.sales ? o.spend / o.sales : null,
   drr: o.revenue ? o.spend / o.revenue : null, roas: o.spend ? o.revenue / o.spend : null,
   romi: o.spend ? (o.revenue - o.spend) / o.spend : null});
+const todayAlmaty = () => new Date().toLocaleDateString('en-CA', {timeZone: 'Asia/Almaty'});
 const dayShift = (d, k) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + k); return t.toISOString().slice(0, 10); };
 
 let RAW = null, ALL = null, WIN = 'all', SORT = {key: 'date', dir: -1};
@@ -285,6 +293,11 @@ function windowed() {
     const l7 = dayShift(last, -6), p7 = dayShift(last, -13);
     return {rows: ALL, cur: agg(ALL), cmpA: agg(ALL.filter((r) => r.date >= l7)), cmpB: agg(ALL.filter((r) => r.date >= p7 && r.date < l7)), cmpDays: 7, label: 'посл. 7 дн. к пред. 7'};
   }
+  if (WIN === 'y') {
+    const y = dayShift(todayAlmaty(), -1), yy = dayShift(y, -1);
+    const rows = ALL.filter((r) => r.date === y);
+    return {rows, cur: agg(rows), cmpA: agg(rows), cmpB: agg(ALL.filter((r) => r.date === yy)), cmpDays: 1, label: 'к позавчера', day: y};
+  }
   const k = +WIN, from = dayShift(last, -(k - 1)), pfrom = dayShift(last, -(2 * k - 1));
   const rows = ALL.filter((r) => r.date >= from);
   const prevRows = ALL.filter((r) => r.date >= pfrom && r.date < from);
@@ -295,11 +308,11 @@ function changeChip(w, k, good) {
   const isSum = ['revenue', 'sales', 'leads', 'spend'].includes(k);
   const A = w.cmpA, B = w.cmpB;
   const box = el('div', 't-sub');
-  if (!B || B.days < 3 || !A.days || A[k] == null || B[k] == null || B[k] === 0) { box.textContent = 'мало данных для сравнения'; return box; }
+  if (!B || B.days < Math.min(3, w.cmpDays) || !A.days || A[k] == null || B[k] == null || B[k] === 0) { box.textContent = 'мало данных для сравнения'; return box; }
   const ch = isSum ? (A[k] / A.days) / (B[k] / B.days) - 1 : A[k] / B[k] - 1;
   const c = el('span', 'chip ' + (!good || Math.abs(ch) < 0.005 ? 'flat' : ((ch > 0) === (good === 'up') ? 'good' : 'bad')));
   c.textContent = (ch > 0 ? '↑ +' : ch < 0 ? '↓ −' : '') + F.pct0(Math.abs(ch));
-  box.append(c, document.createTextNode((isSum ? 'в день, ' : '') + w.label));
+  box.append(c, document.createTextNode((isSum && w.cmpDays > 1 ? 'в день, ' : '') + w.label));
   return box;
 }
 
@@ -323,9 +336,14 @@ function renderHero(w) {
   const t = w.cur, lede = document.getElementById('lede');
   lede.replaceChildren();
   const b = (txt) => el('b', null, txt);
-  if (!w.rows.length) { lede.textContent = 'За выбранный период данных нет.'; return; }
-  const per = WIN === 'all' ? 'За ' + t.days + ' дн. пилота' : 'За последние ' + WIN + ' дн.';
-  lede.append(per + ' реклама принесла ', b(F.int(t.leads)), ' лидов и ', b(F.int(t.sales)), ' продаж на ', b(F.tg(t.revenue)),
+  if (!w.rows.length) {
+    lede.textContent = WIN === 'y' ? 'Данные за вчера (' + F.full(w.day) + ') ещё не загружены. Они появляются на следующий день до 11:00.' : 'За выбранный период данных нет.';
+    document.getElementById('period').textContent = WIN === 'y' ? F.full(w.day) : '—';
+    return;
+  }
+  const per = WIN === 'all' ? 'За ' + t.days + ' дн. пилота' : WIN === 'y' ? 'Вчера, ' + F.full(w.day) + ',' : 'За последние ' + WIN + ' дн.';
+  if (!t.sales) lede.append(per + ' реклама принесла ', b(F.int(t.leads)), ' лидов по ', b(F.tg(t.cpl)), ' за лид, потратив ', b(F.tg(t.spend)), '. Продаж не было.');
+  else lede.append(per + ' реклама принесла ', b(F.int(t.leads)), ' лидов и ', b(F.int(t.sales)), ' продаж на ', b(F.tg(t.revenue)),
     '. Каждый тенге рекламы вернул ', b(F.x(t.roas)), ' выручки.');
   document.getElementById('period').textContent = F.full(w.rows[0].date) + ' – ' + F.full(w.rows[w.rows.length - 1].date);
   const up = new Date(RAW.updatedAt);
@@ -397,7 +415,7 @@ function renderRecords(w) {
     ['💰', 'Больше всего продаж', rev && rev.revenue > 0 ? F.tg(rev.revenue) + ' · ' + F.date(rev.date) + ' (' + rev.sales + ' шт)' : '—'],
     ['📈', 'Больше всего лидов', lead ? F.int(lead.leads) + ' · ' + F.date(lead.date) : '—'],
     ['🎯', 'Самый дешёвый лид', cpl ? F.tg(cpl.cpl) + ' · ' + F.date(cpl.date) : '—'],
-    ['⏳', 'Дней без продаж подряд', streak ? streak + ' (по ' + F.date(ALL[ALL.length - 1].date) + ')' : 'нет, вчера были продажи']
+    ['⏳', 'Дней без продаж подряд', streak ? streak + ' (по ' + F.date(ALL[ALL.length - 1].date) + ')' : 'нет, в последний день были продажи']
   ];
   for (const [ic, t, v] of items) {
     const li = el('li'), txt = el('div');
@@ -442,10 +460,10 @@ function hover(svg, c, rows, x, ml, W, H, ys, lines) {
     })
     .on('pointerleave', () => { tip.hidden = true; vline.attr('visibility', 'hidden'); dots.forEach((d) => d.attr('visibility', 'hidden')); });
 }
-function emptyChart(c) { c.replaceChildren(); c.textContent = 'Пока нет данных.'; }
+function emptyChart(c) { c.replaceChildren(); c.className = 'chart chart-empty'; c.textContent = WIN === 'y' ? 'График строится за несколько дней — выберите «7 дней» или «14 дней».' : 'Пока нет данных.'; }
 
 function cumChart(c, rows) {
-  c.replaceChildren(); if (rows.length < 2) return emptyChart(c);
+  c.className = 'chart'; c.replaceChildren(); if (rows.length < 2) return emptyChart(c);
   let s = 0, v = 0; const data = rows.map((r) => ({date: r.date, spend: (s += r.spend), revenue: (v += r.revenue)}));
   const W = Math.max(280, c.clientWidth), H = 220;
   const y = d3.scaleLinear().domain([0, d3.max(data, (r) => Math.max(r.spend, r.revenue)) || 1]).nice().range([H - 24, 10]);
@@ -461,7 +479,7 @@ function cumChart(c, rows) {
 }
 
 function barChart(c, rows) {
-  c.replaceChildren(); if (!rows.length) return emptyChart(c);
+  c.className = 'chart'; c.replaceChildren(); if (rows.length < 2) return emptyChart(c);
   const keys = ['leads', 'sales'], names = ['Лиды', 'Продажи'], colors = ['var(--c-muted)', 'var(--c0)'];
   const W = Math.max(280, c.clientWidth), H = 220;
   const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.leads) || 1]).nice().range([H - 24, 8]);
@@ -485,7 +503,7 @@ function barChart(c, rows) {
 }
 
 function cplChart(c, all, avg) {
-  c.replaceChildren(); const rows = all.filter((r) => r.cpl != null); if (rows.length < 2) return emptyChart(c);
+  c.className = 'chart'; c.replaceChildren(); const rows = all.filter((r) => r.cpl != null); if (rows.length < 2) return emptyChart(c);
   const W = Math.max(280, c.clientWidth), H = 220;
   const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.cpl) * 1.1]).nice().range([H - 24, 14]);
   const svg = d3.select(c).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', 'Линия: цена лида по дням в тенге, со средним за период');
