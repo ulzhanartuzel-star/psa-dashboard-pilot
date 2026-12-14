@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Таргет → лиды → продажи</title>
+<meta name="robots" content="noindex">
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<style>
+  :root {
+    --fg: #1f1e1b; --muted: #6b6963; --bg: #faf9f5; --panel: #ffffff; --line: #e6e3da;
+    --ok: #2f7d4f; --bad: #b4392b; --c0: #c9643f; --c-muted: #cfcabd; --grid: #eeebe3; --axis: #cfcabd; --ref: #8a867c;
+    --pop: #ffffff; --shadow: 0 4px 16px rgba(0,0,0,.08);
+    --serif: ui-serif, Georgia, "Times New Roman", serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg: #eceae4; --muted: #a39f95; --bg: #1c1b19; --panel: #262522; --line: #3a3833; --ok: #6cc290; --bad: #ef7f6f;
+      --c0: #e08a63; --c-muted: #55524b; --grid: #33312d; --axis: #55524b; --ref: #a39f95; --pop: #2e2d29; --shadow: 0 4px 16px rgba(0,0,0,.4); }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; }
+  .rd { max-width: 1200px; margin: 0 auto; padding: 32px 20px 48px; display: flex; flex-direction: column; gap: 28px; }
+  h1 { font-family: var(--serif); font-weight: 400; font-size: 32px; margin: 0; }
+  .lede { margin: 10px 0 0; line-height: 1.5; max-width: 60em; }
+  .meta { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; min-width: 0; }
+  .t-label { color: var(--muted); font-size: 13px; }
+  .t-value { font-family: var(--serif); font-size: 28px; font-variant-numeric: tabular-nums; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t-sub { color: var(--muted); font-size: 12px; margin-top: 4px; min-height: 1.3em; }
+  .good { color: var(--ok); } .bad { color: var(--bad); }
+  h2 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+  .note { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
+  .chart { position: relative; min-height: 220px; }
+  .chart svg { display: block; width: 100%; }
+  .chart text { fill: var(--muted); font-size: 12px; font-family: var(--sans); }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .tip { position: absolute; pointer-events: none; background: var(--pop); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 8px; padding: 6px 10px; font-size: 12px; white-space: nowrap; z-index: 5; }
+  .tip b { display: block; margin-bottom: 2px; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 600; vertical-align: bottom; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  details dl { font-size: 13px; line-height: 1.5; }
+  details dt { font-weight: 600; margin-top: 8px; } details dd { margin: 0; color: var(--muted); }
+  .error { color: var(--bad); }
+</style>
+</head>
+<body>
+<div class="rd">
+  <header>
+    <h1>Таргет → лиды → продажи</h1>
+    <p class="lede" id="lede">Загружаю данные…</p>
+    <div class="meta">Период: <span id="period">—</span> · данные обновлены <span id="updated">—</span></div>
+  </header>
+
+  <section class="tiles" id="tiles"></section>
+
+  <section class="charts">
+    <div class="card">
+      <h2>Расход и выручка по дням</h2>
+      <div class="legend"><span><i style="background:var(--c-muted)"></i>Расход на рекламу, ₸</span><span><i style="background:var(--c0)"></i>Сумма продаж, ₸</span></div>
+      <div class="chart" id="chart-money"></div>
+    </div>
+    <div class="card">
+      <h2>Лиды и продажи по дням</h2>
+      <div class="legend"><span><i style="background:var(--c-muted)"></i>Лиды, шт</span><span><i style="background:var(--c0)"></i>Продаж, шт</span></div>
+      <div class="chart" id="chart-leads"></div>
+    </div>
+    <div class="card">
+      <h2>Цена лида по дням</h2>
+      <div class="legend"><span><i style="background:var(--c0)"></i>Цена лида, ₸</span><span><i style="background:var(--ref)"></i>Среднее за период</span></div>
+      <div class="chart" id="chart-cpl"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>По дням</h2>
+    <p class="note">Только дни, где были расход, лиды или продажи.</p>
+    <div class="wrap"><table>
+      <thead><tr><th>Дата</th><th>Расход, ₸</th><th>Показы</th><th>Клики</th><th>Лиды</th><th>Продаж</th><th>Сумма продаж, ₸</th><th>Цена лида, ₸</th><th>Конверсия</th><th>CAC, ₸</th><th>ДРР</th></tr></thead>
+      <tbody id="daily-body"></tbody>
+    </table></div>
+  </section>
+
+  <section class="card">
+    <h2>Менеджеры отдела продаж</h2>
+    <p class="note">Сумма по листу «Продажи» за весь период. Пустые ячейки в файле считаются как ноль.</p>
+    <div class="wrap"><table>
+      <thead><tr><th>Менеджер</th><th>Получено лидов</th><th>Обработано</th><th>Консультации</th><th>Продаж</th><th>Сумма продаж, ₸</th><th>Поступило оплат, ₸</th><th>Конверсия</th><th>Средний чек, ₸</th></tr></thead>
+      <tbody id="managers-body"></tbody>
+    </table></div>
+  </section>
+
+  <details>
+    <summary>Как считаются показатели</summary>
+    <dl>
+      <dt>Цена лида</dt><dd>Расход на рекламу ÷ число лидов (лист «Таргет»).</dd>
+      <dt>Конверсия лид → продажа</dt><dd>Продажи (лист «Продажи») ÷ лиды (лист «Таргет»).</dd>
+      <dt>Цена продажи (CAC)</dt><dd>Расход на рекламу ÷ число продаж.</dd>
+      <dt>ДРР</dt><dd>Доля рекламных расходов: расход ÷ сумма продаж. Чем ниже, тем лучше.</dd>
+      <dt>Средний чек</dt><dd>Сумма продаж ÷ число продаж.</dd>
+      <dt>Изменение под карточками</dt><dd>Последние 7 дней с данными против 7 дней перед ними.</dd>
+    </dl>
+  </details>
+</div>
+
+<script>
+const nbsp = ' ';
+const n = (v) => (typeof v === 'number' && isFinite(v) ? v : 0);
+const F = {
+  int: (v) => (v == null ? '—' : d3.format(',.0f')(v).replace(/,/g, nbsp)),
+  tg: (v) => (v == null ? '—' : d3.format(',.0f')(v).replace(/,/g, nbsp) + nbsp + '₸'),
+  pct: (v) => (v == null ? '—' : d3.format('.1f')(v * 100).replace('.', ',') + '%'),
+  x: (v) => (v == null ? '—' : d3.format('.1f')(v).replace('.', ',') + nbsp + '₸'),
+  date: (d) => d.slice(8, 10) + '.' + d.slice(5, 7),
+  full: (d) => d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4),
+  short: (v) => (Math.abs(v) >= 1e6 ? d3.format('.1f')(v / 1e6).replace('.', ',') + 'M' : Math.abs(v) >= 1e4 ? d3.format('.0f')(v / 1e3) + 'K' : Math.abs(v) >= 1e3 ? d3.format('.1~f')(v / 1e3).replace('.', ',') + 'K' : d3.format('.0f')(v))
+};
+const ratios = (o) => ({...o,
+  cpl: o.leads ? o.spend / o.leads : null, conv: o.leads ? o.sales / o.leads : null,
+  avg: o.sales ? o.revenue / o.sales : null, cac: o.sales ? o.spend / o.sales : null,
+  drr: o.revenue ? o.spend / o.revenue : null, roas: o.spend ? o.revenue / o.spend : null});
+
+function compute(data) {
+  const by = new Map();
+  const get = (d) => { if (!by.has(d)) by.set(d, {date: d, spend: 0, leads: 0, impressions: 0, clicks: 0, sales: 0, revenue: 0, paid: 0}); return by.get(d); };
+  for (const r of data.target) { const o = get(r['Дата']); o.spend += n(r['Расход на рекламу, ₸']); o.leads += n(r['Лиды (заявки), шт']); o.impressions += n(r['Показы']); o.clicks += n(r['Клики']); }
+  for (const r of data.sales) { const o = get(r['Дата']); o.sales += n(r['Продаж, шт']); o.revenue += n(r['Сумма продаж, ₸']); o.paid += n(r['Поступило оплат, ₸']); }
+  const daily = [...by.values()].filter((o) => o.spend > 0 || o.leads > 0 || o.sales > 0).sort((a, b) => (a.date < b.date ? -1 : 1)).map(ratios);
+  const agg = (rows) => { const s = (k) => rows.reduce((a, r) => a + r[k], 0);
+    return ratios({days: rows.length, spend: s('spend'), leads: s('leads'), sales: s('sales'), revenue: s('revenue'), paid: s('paid')}); };
+  const mg = new Map();
+  for (const r of data.sales) {
+    const m = String(r['Менеджер'] ?? '').trim() || 'Не указан';
+    if (!mg.has(m)) mg.set(m, {manager: m, leads: 0, processed: 0, consults: 0, sales: 0, revenue: 0, paid: 0});
+    const o = mg.get(m);
+    o.leads += n(r['Получено лидов, шт']); o.processed += n(r['Обработано лидов, шт']); o.consults += n(r['Консультации, шт']);
+    o.sales += n(r['Продаж, шт']); o.revenue += n(r['Сумма продаж, ₸']); o.paid += n(r['Поступило оплат, ₸']);
+  }
+  const managers = [...mg.values()].sort((a, b) => b.revenue - a.revenue).map((o) => ({...o, conv: o.leads ? o.sales / o.leads : null, avg: o.sales ? o.revenue / o.sales : null}));
+  return {daily, total: agg(daily), last: agg(daily.slice(-7)), prev: agg(daily.slice(-14, -7)), managers};
+}
+
+function renderText(c, data) {
+  const t = c.total, lede = document.getElementById('lede');
+  lede.replaceChildren();
+  const b = (txt) => { const e = document.createElement('b'); e.textContent = txt; return e; };
+  lede.append('За ' + t.days + ' дн. реклама принесла ', b(F.int(t.leads)), ' лидов и ', b(F.int(t.sales)), ' продаж на ', b(F.tg(t.revenue)), '. Каждый тенге рекламы вернул ', b(F.x(t.roas)), ' выручки.');
+  document.getElementById('period').textContent = c.daily.length ? F.full(c.daily[0].date) + ' – ' + F.full(c.daily[c.daily.length - 1].date) : '—';
+  const up = new Date(data.updatedAt);
+  document.getElementById('updated').textContent = isNaN(up) ? '—' : up.toLocaleString('ru-RU', {timeZone: 'Asia/Almaty', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}) + ' (Алматы)';
+  const tiles = [
+    ['Сумма продаж', 'revenue', F.tg, 'up'], ['Продаж, шт', 'sales', F.int, 'up'], ['Лиды, шт', 'leads', F.int, 'up'], ['Расход на рекламу', 'spend', F.tg, null],
+    ['Цена лида', 'cpl', F.tg, 'down'], ['Конверсия лид → продажа', 'conv', F.pct, 'up'], ['Цена продажи (CAC)', 'cac', F.tg, 'down'],
+    ['ДРР (реклама / выручка)', 'drr', F.pct, 'down'], ['Средний чек', 'avg', F.tg, 'up']];
+  const box = document.getElementById('tiles'); box.replaceChildren();
+  for (const [label, k, fmt, good] of tiles) {
+    const card = document.createElement('div'); card.className = 'card';
+    const l = document.createElement('div'); l.className = 't-label'; l.textContent = label;
+    const v = document.createElement('div'); v.className = 't-value'; v.textContent = fmt(t[k]);
+    const s = document.createElement('div'); s.className = 't-sub';
+    const isSum = ['revenue', 'sales', 'leads', 'spend'].includes(k);
+    const a = c.last[k], p = c.prev[k];
+    if ((isSum ? c.prev.days < 7 : c.prev.days < 3) || a == null || p == null || p === 0) s.textContent = 'нет данных для сравнения';
+    else {
+      const ch = a / p - 1, sp = document.createElement('span');
+      sp.textContent = (ch > 0 ? '▲ +' : ch < 0 ? '▼ ' : '') + F.pct(ch).replace('-', '−');
+      if (good && ch !== 0) sp.className = ((ch > 0) === (good === 'up')) ? 'good' : 'bad';
+      s.append(sp, ' за 7 дней к пред. 7');
+    }
+    card.append(l, v, s); box.append(card);
+  }
+}
+
+function tooltip(el) { const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; el.append(tip); return tip; }
+function showTip(tip, el, lines, px, py) {
+  tip.replaceChildren();
+  lines.forEach((t, i) => { const e = document.createElement(i ? 'div' : 'b'); e.textContent = t; tip.append(e); });
+  tip.hidden = false;
+  tip.style.left = Math.min(Math.max(0, px + 12), el.clientWidth - tip.offsetWidth) + 'px';
+  tip.style.top = Math.max(0, py - 44) + 'px';
+}
+function axes(svg, y, W, H) {
+  const g = svg.append('g').call(d3.axisLeft(y).ticks(4).tickFormat(F.short).tickSize(0));
+  let ml = 0; g.selectAll('text').each(function () { ml = Math.max(ml, this.getComputedTextLength()); });
+  ml += 10; g.attr('transform', `translate(${ml - 4},0)`).select('.domain').remove();
+  svg.insert('g', ':first-child').selectAll('line').data(y.ticks(4)).join('line').attr('x1', ml).attr('x2', W - 4).attr('y1', (v) => y(v)).attr('y2', (v) => y(v)).style('stroke', 'var(--grid)');
+  return ml;
+}
+function barChart(el, rows, keys, names, fmt, label) {
+  el.replaceChildren();
+  if (!rows.length) { el.textContent = 'Пока нет данных.'; return; }
+  const W = Math.max(280, el.clientWidth), H = 220, colors = ['var(--c-muted)', 'var(--c0)'];
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => d3.max(keys, (k) => r[k])) || 1]).nice().range([H - 24, 8]);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', label);
+  const ml = axes(svg, y, W, H);
+  const x0 = d3.scaleBand().domain(rows.map((r) => r.date)).range([ml, W - 4]).paddingInner(0.25);
+  const x1 = d3.scaleBand().domain(keys).range([0, x0.bandwidth()]).padding(0.08);
+  const every = Math.ceil(rows.length / Math.max(1, Math.floor((W - ml) / 44)));
+  svg.append('g').attr('transform', `translate(0,${H - 24})`).call(d3.axisBottom(x0).tickSize(0).tickPadding(8).tickFormat((d, i) => (i % every === 0 ? F.date(d) : '')))
+    .select('.domain').style('stroke', 'var(--axis)');
+  svg.append('g').selectAll('g').data(rows).join('g').attr('transform', (r) => `translate(${x0(r.date)},0)`)
+    .selectAll('rect').data((r) => keys.map((k, i) => ({k, i, v: r[k] || 0}))).join('rect')
+    .attr('x', (o) => x1(o.k)).attr('width', x1.bandwidth()).attr('y', (o) => y(o.v)).attr('height', (o) => y(0) - y(o.v)).attr('rx', 1.5).style('fill', (o) => colors[o.i]);
+  const tip = tooltip(el);
+  svg.append('g').selectAll('rect').data(rows).join('rect')
+    .attr('x', (r) => x0(r.date) - x0.step() * x0.paddingInner() / 2).attr('width', x0.step()).attr('height', H - 24).style('fill', 'transparent')
+    .on('pointerenter pointermove', (ev, r) => { const [px, py] = d3.pointer(ev, el); showTip(tip, el, [F.date(r.date), ...keys.map((k, i) => names[i] + ': ' + fmt[i](r[k]))], px, py); })
+    .on('pointerleave', () => { tip.hidden = true; });
+}
+function cplChart(el, daily, avg) {
+  el.replaceChildren();
+  const rows = daily.filter((r) => r.cpl != null);
+  if (!rows.length) { el.textContent = 'Пока нет данных.'; return; }
+  const W = Math.max(280, el.clientWidth), H = 220, parse = (s) => new Date(s + 'T00:00:00Z');
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.cpl) * 1.1]).nice().range([H - 24, 14]);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', 'Линия: цена лида по дням в тенге, со средним за период');
+  const ml = axes(svg, y, W, H);
+  const x = d3.scaleUtc().domain(d3.extent(rows, (r) => parse(r.date))).range([ml + 14, W - 18]);
+  svg.append('g').attr('transform', `translate(0,${H - 24})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.min(rows.length, Math.floor((W - ml) / 56)))).tickSize(0).tickPadding(8).tickFormat(d3.utcFormat('%d.%m')))
+    .select('.domain').style('stroke', 'var(--axis)');
+  if (avg != null) svg.append('line').attr('x1', ml).attr('x2', W - 4).attr('y1', y(avg)).attr('y2', y(avg)).style('stroke', 'var(--ref)').style('stroke-dasharray', '4 3');
+  svg.append('path').datum(rows).attr('d', d3.line().x((r) => x(parse(r.date))).y((r) => y(r.cpl))).style('fill', 'none').style('stroke', 'var(--c0)').style('stroke-width', 2);
+  svg.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => x(parse(r.date))).attr('cy', (r) => y(r.cpl)).attr('r', 3).style('fill', 'var(--c0)');
+  const tip = tooltip(el);
+  svg.append('rect').attr('x', ml).attr('width', W - ml).attr('height', H - 24).style('fill', 'transparent')
+    .on('pointerenter pointermove', (ev) => {
+      const t = x.invert(d3.pointer(ev, svg.node())[0]);
+      const r = rows.reduce((a, b) => (Math.abs(parse(b.date) - t) < Math.abs(parse(a.date) - t) ? b : a));
+      const s = el.clientWidth / W;
+      showTip(tip, el, [F.date(r.date), 'Цена лида: ' + F.tg(r.cpl), 'Лиды: ' + F.int(r.leads) + ', расход: ' + F.tg(r.spend)], x(parse(r.date)) * s, y(r.cpl) * s - 10);
+    })
+    .on('pointerleave', () => { tip.hidden = true; });
+}
+function table(id, rows, cols, empty) {
+  const body = document.getElementById(id); body.replaceChildren();
+  if (!rows.length) { const td = body.insertRow().insertCell(); td.colSpan = cols.length; td.textContent = empty; return; }
+  for (const r of rows) { const tr = body.insertRow(); for (const [k, f] of cols) tr.insertCell().textContent = f(r[k]); }
+}
+
+let C = null;
+function drawCharts() {
+  if (!C) return;
+  barChart(document.getElementById('chart-money'), C.daily, ['spend', 'revenue'], ['Расход', 'Продажи'], [F.tg, F.tg], 'Столбцы по дням: расход на рекламу и сумма продаж');
+  barChart(document.getElementById('chart-leads'), C.daily, ['leads', 'sales'], ['Лиды', 'Продажи'], [F.int, F.int], 'Столбцы по дням: число лидов и продаж');
+  cplChart(document.getElementById('chart-cpl'), C.daily, C.total.cpl);
+}
+fetch('data.json?t=' + Date.now(), {cache: 'no-store'})
+  .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then((data) => {
+    C = compute(data);
+    renderText(C, data);
+    drawCharts();
+    table('daily-body', C.daily, [['date', F.date], ['spend', F.int], ['impressions', F.int], ['clicks', (v) => (v ? F.int(v) : '—')], ['leads', F.int], ['sales', F.int], ['revenue', F.int], ['cpl', F.int], ['conv', F.pct], ['cac', F.int], ['drr', F.pct]], 'Пока нет данных.');
+    table('managers-body', C.managers, [['manager', String], ['leads', F.int], ['processed', F.int], ['consults', F.int], ['sales', F.int], ['revenue', F.int], ['paid', F.int], ['conv', F.pct], ['avg', F.int]], 'На листе «Продажи» пока нет строк.');
+    let w = window.innerWidth;
+    window.addEventListener('resize', () => { if (window.innerWidth !== w) { w = window.innerWidth; drawCharts(); } });
+  })
+  .catch(() => { const l = document.getElementById('lede'); l.textContent = 'Не удалось загрузить данные. Обновите страницу позже.'; l.className = 'lede error'; });
+</script>
+</body>
+</html>
