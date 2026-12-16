@@ -37,6 +37,7 @@
   .hero-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-top: 18px; }
   .meta { font-family: var(--mono); color: rgba(29,26,23,.72); font-size: 12px; }
   .notice { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; font-weight: 600; background: rgba(255,255,255,.6); border-radius: 999px; padding: 4px 10px; }
+  .notice[hidden] { display: none; }
   .notice::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c1); }
   .seg { display: inline-flex; background: rgba(255,255,255,.55); border-radius: 999px; padding: 4px; gap: 2px; }
   .seg button { font: inherit; font-size: 13px; font-weight: 600; border: 0; background: transparent; color: var(--fg); padding: 7px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
@@ -147,6 +148,7 @@
       <div>
         <div class="meta">Период: <span id="period">—</span> · обновлено <span id="updated">—</span></div>
         <div class="notice">Данные за сегодня появятся завтра до 11:00 (Алматы)</div>
+        <div class="notice" id="pendingNote" hidden></div>
       </div>
       <div class="seg" role="group" aria-label="Период">
         <button type="button" data-win="all" aria-pressed="true">Весь пилот</button>
@@ -263,11 +265,13 @@ const F = {
   short: (v) => (Math.abs(v) >= 1e6 ? d3.format('.1f')(v / 1e6).replace('.', ',') + 'M' : Math.abs(v) >= 1e4 ? d3.format('.0f')(v / 1e3) + 'K' : Math.abs(v) >= 1e3 ? d3.format('.1~f')(v / 1e3).replace('.', ',') + 'K' : d3.format('.0f')(v))
 };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const ratios = (o) => ({...o,
-  cpl: o.leads ? o.spend / o.leads : null, conv: o.leads ? o.sales / o.leads : null,
-  avg: o.sales ? o.revenue / o.sales : null, cac: o.sales ? o.spend / o.sales : null,
-  drr: o.revenue ? o.spend / o.revenue : null, roas: o.spend ? o.revenue / o.spend : null,
-  romi: o.spend ? (o.revenue - o.spend) / o.spend : null});
+// spendS / leadsS — расход и лиды только за дни, по которым продажи уже внесены:
+// по ним считаются конверсия, CAC, ДРР, ROMI, чтобы дни без внесённых продаж их не занижали.
+const ratios = (o) => { const sp = o.spendS ?? o.spend, ld = o.leadsS ?? o.leads; return {...o,
+  cpl: o.leads ? o.spend / o.leads : null, conv: ld ? o.sales / ld : null,
+  avg: o.sales ? o.revenue / o.sales : null, cac: o.sales ? sp / o.sales : null,
+  drr: o.revenue ? sp / o.revenue : null, roas: sp ? o.revenue / sp : null,
+  romi: sp ? (o.revenue - sp) / sp : null}; };
 const todayAlmaty = () => new Date().toLocaleDateString('en-CA', {timeZone: 'Asia/Almaty'});
 const dayShift = (d, k) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + k); return t.toISOString().slice(0, 10); };
 
@@ -281,10 +285,14 @@ function buildDaily(data) {
     if (r['Кампания / комментарий']) o.camps = String(r['Кампания / комментарий']);
   }
   for (const r of data.sales) { const o = get(r['Дата']); o.sales += n(r['Продаж, шт']); o.revenue += n(r['Сумма продаж, ₸']); o.paid += n(r['Поступило оплат, ₸']); }
-  return [...by.values()].filter((o) => o.spend > 0 || o.leads > 0 || o.sales > 0).sort((a, b) => (a.date < b.date ? -1 : 1)).map(ratios);
+  const st = data.salesThrough;
+  return [...by.values()].filter((o) => o.spend > 0 || o.leads > 0 || o.sales > 0).sort((a, b) => (a.date < b.date ? -1 : 1))
+    .map((o) => { const pending = !!st && o.date > st; return ratios({...o, pending, spendS: pending ? 0 : o.spend, leadsS: pending ? 0 : o.leads,
+      ...(pending ? {sales: null, revenue: null, paid: null} : {})}); });
 }
 const agg = (rows) => { const s = (k) => rows.reduce((a, r) => a + r[k], 0);
-  return ratios({days: rows.length, spend: s('spend'), leads: s('leads'), sales: s('sales'), revenue: s('revenue'), paid: s('paid'), impressions: s('impressions')}); };
+  return ratios({days: rows.length, spend: s('spend'), leads: s('leads'), sales: s('sales'), revenue: s('revenue'), paid: s('paid'), impressions: s('impressions'),
+    spendS: s('spendS'), leadsS: s('leadsS'), pendingDays: rows.filter((r) => r.pending).length}); };
 
 function windowed() {
   if (!ALL.length) return {rows: [], cur: agg([]), prev: null, label: ''};
@@ -308,8 +316,11 @@ function changeChip(w, k, good) {
   const isSum = ['revenue', 'sales', 'leads', 'spend'].includes(k);
   const A = w.cmpA, B = w.cmpB;
   const box = el('div', 't-sub');
-  if (!B || B.days < Math.min(3, w.cmpDays) || !A.days || A[k] == null || B[k] == null || B[k] === 0) { box.textContent = 'мало данных для сравнения'; return box; }
-  const ch = isSum ? (A[k] / A.days) / (B[k] / B.days) - 1 : A[k] / B[k] - 1;
+  // продажи и выручку делим только на дни, по которым продажи уже внесены
+  const salesKey = ['revenue', 'sales'].includes(k);
+  const dA = A.days - (salesKey ? A.pendingDays || 0 : 0), dB = B ? B.days - (salesKey ? B.pendingDays || 0 : 0) : 0;
+  if (!B || dB < Math.min(3, w.cmpDays) || !dA || A[k] == null || B[k] == null || B[k] === 0) { box.textContent = 'мало данных для сравнения'; return box; }
+  const ch = isSum ? (A[k] / dA) / (B[k] / dB) - 1 : A[k] / B[k] - 1;
   const c = el('span', 'chip ' + (!good || Math.abs(ch) < 0.005 ? 'flat' : ((ch > 0) === (good === 'up') ? 'good' : 'bad')));
   c.textContent = (ch > 0 ? '↑ +' : ch < 0 ? '↓ −' : '') + F.pct0(Math.abs(ch));
   box.append(c, document.createTextNode((isSum && w.cmpDays > 1 ? 'в день, ' : '') + w.label));
@@ -342,10 +353,15 @@ function renderHero(w) {
     return;
   }
   const per = WIN === 'all' ? 'За ' + t.days + ' дн. пилота' : WIN === 'y' ? 'Вчера, ' + F.full(w.day) + ',' : 'За последние ' + WIN + ' дн.';
-  if (!t.sales) lede.append(per + ' реклама принесла ', b(F.int(t.leads)), ' лидов по ', b(F.tg(t.cpl)), ' за лид, потратив ', b(F.tg(t.spend)), '. Продаж не было.');
+  const allPending = t.pendingDays === t.days;
+  if (!t.sales) lede.append(per + ' реклама принесла ', b(F.int(t.leads)), ' лидов по ', b(F.tg(t.cpl)), ' за лид, потратив ', b(F.tg(t.spend)),
+    allPending ? '. Продажи за эти дни ещё не внесены в отчёт.' : '. Продаж не было.');
   else lede.append(per + ' реклама принесла ', b(F.int(t.leads)), ' лидов и ', b(F.int(t.sales)), ' продаж на ', b(F.tg(t.revenue)),
     '. Каждый тенге рекламы вернул ', b(F.x(t.roas)), ' выручки.');
   document.getElementById('period').textContent = F.full(w.rows[0].date) + ' – ' + F.full(w.rows[w.rows.length - 1].date);
+  const pn = document.getElementById('pendingNote');
+  pn.hidden = !t.pendingDays;
+  if (t.pendingDays) pn.textContent = 'Реклама — из Meta Ads по ' + F.full(w.rows[w.rows.length - 1].date) + ', продажи внесены по ' + F.full(RAW.salesThrough);
   const up = new Date(RAW.updatedAt);
   document.getElementById('updated').textContent = isNaN(up) ? '—' : up.toLocaleString('ru-RU', {timeZone: 'Asia/Almaty', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}) + ' (Алматы)';
 }
@@ -374,7 +390,7 @@ function renderLastDay() {
   if (!r) return;
   document.getElementById('ld-date').textContent = F.full(r.date) + ', ' + F.wd(r.date);
   const avg = agg(ALL);
-  const rows = [['Расход', F.tg(r.spend)], ['Лиды', F.int(r.leads)], ['Цена лида', F.tg(r.cpl)], ['Продажи', F.int(r.sales)], ['Сумма продаж', F.tg(r.revenue)]];
+  const rows = [['Расход', F.tg(r.spend)], ['Лиды', F.int(r.leads)], ['Цена лида', F.tg(r.cpl)], ['Продажи', r.pending ? 'ещё не внесены' : F.int(r.sales)], ['Сумма продаж', r.pending ? '—' : F.tg(r.revenue)]];
   for (const [k, v] of rows) { kv.append(el('dt', null, k), el('dd', null, v)); }
   if (r.cpl != null && avg.cpl) {
     const d = r.cpl / avg.cpl - 1;
@@ -410,12 +426,12 @@ function renderRecords(w) {
   const rows = w.rows; if (!rows.length) return;
   const best = (k, dir = 1, f = () => true) => rows.filter((r) => r[k] != null && f(r)).reduce((a, b) => (a == null || (b[k] - a[k]) * dir > 0 ? b : a), null);
   const rev = best('revenue'), lead = best('leads'), cpl = best('cpl', -1, (r) => r.leads > 0);
-  let streak = 0; for (let i = ALL.length - 1; i >= 0 && ALL[i].sales === 0; i--) streak++;
+  let streak = 0; for (let i = ALL.length - 1; i >= 0 && ALL[i].sales === 0; i--) if (!ALL[i].pending) streak++;
   const items = [
     ['💰', 'Больше всего продаж', rev && rev.revenue > 0 ? F.tg(rev.revenue) + ' · ' + F.date(rev.date) + ' (' + rev.sales + ' шт)' : '—'],
     ['📈', 'Больше всего лидов', lead ? F.int(lead.leads) + ' · ' + F.date(lead.date) : '—'],
     ['🎯', 'Самый дешёвый лид', cpl ? F.tg(cpl.cpl) + ' · ' + F.date(cpl.date) : '—'],
-    ['⏳', 'Дней без продаж подряд', streak ? streak + ' (по ' + F.date(ALL[ALL.length - 1].date) + ')' : 'нет, в последний день были продажи']
+    ['⏳', 'Дней без продаж подряд', streak ? streak + ' (по ' + F.date(RAW.salesThrough || ALL[ALL.length - 1].date) + ')' : 'нет, в последний день были продажи']
   ];
   for (const [ic, t, v] of items) {
     const li = el('li'), txt = el('div');
@@ -498,7 +514,7 @@ function barChart(c, rows) {
   const tip = tooltip(c);
   svg.append('g').selectAll('rect').data(rows).join('rect')
     .attr('x', (r) => x0(r.date) - x0.step() * x0.paddingInner() / 2).attr('width', x0.step()).attr('height', H - 24).style('fill', 'transparent')
-    .on('pointerenter pointermove', (ev, r) => { const [px, py] = d3.pointer(ev, c); showTip(tip, c, [F.date(r.date) + ', ' + F.wd(r.date), 'Лиды: ' + F.int(r.leads), 'Продажи: ' + F.int(r.sales), 'Конверсия: ' + F.pct(r.conv)], px, py); })
+    .on('pointerenter pointermove', (ev, r) => { const [px, py] = d3.pointer(ev, c); showTip(tip, c, [F.date(r.date) + ', ' + F.wd(r.date), 'Лиды: ' + F.int(r.leads), 'Продажи: ' + (r.pending ? 'ещё не внесены' : F.int(r.sales)), 'Конверсия: ' + F.pct(r.conv)], px, py); })
     .on('pointerleave', () => { tip.hidden = true; });
 }
 
@@ -536,6 +552,12 @@ function renderDaily(w) {
     tr.insertCell().textContent = F.int(r.impressions);
     tr.insertCell().textContent = r.clicks ? F.int(r.clicks) : '—';
     tr.insertCell().textContent = F.int(r.leads);
+    if (r.pending) {
+      for (const txt of ['—', '—']) { const td = tr.insertCell(); td.textContent = txt; td.title = 'Продажи за этот день ещё не внесены'; }
+      tr.insertCell().textContent = F.int(r.cpl);
+      for (let i = 0; i < 3; i++) tr.insertCell().textContent = '—';
+      continue;
+    }
     tr.insertCell().textContent = F.int(r.sales);
     const rv = tr.insertCell(); rv.className = 'bar';
     if (r.revenue > 0) { const b = el('span', 'b'); b.style.width = Math.max(3, Math.round(r.revenue / maxRev * 45)) + '%'; rv.append(b); }
